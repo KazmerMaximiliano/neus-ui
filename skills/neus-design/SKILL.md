@@ -15,6 +15,9 @@ this project, on the project's design system. Quality comes from composing
 the library well and from decisions, not from defaults.
 
 Reply in the user's language. Keep code, identifiers and file names verbatim.
+Write the page's copy in the project's `language` (`neus.config.json`), even
+when the subject is somewhere that speaks another one. Never ask about it;
+only the user's explicit request changes it.
 
 ## Instruction priority
 
@@ -67,8 +70,9 @@ Run from the project root:
    marketing page): the active system's identity and do's and don'ts, the
    key tokens, the component catalog and the need → component table below,
    plus a photo preview line when the project has a Pixabay key.
-2. `npx neus-ui docs <Name>` for every component you will use: usage,
-   behavior, props and parts. `--full` adds its CSS tokens, needed only to
+2. `npx neus-ui docs <Name>` for every component you will use, layout and
+   text primitives (`Stack`, `Grid`, `Text`) included: usage, behavior, props
+   and parts. `--full` adds its CSS tokens, needed only to
    override one.
 
 Exact prop types are in `node_modules/neus-ui/dist/components/<Name>/<Name>.types.d.ts`,
@@ -110,7 +114,8 @@ Pick the mode before Phase 1 and say which one in a line:
   `null` (and what the brief truly leaves open), skip the spec file and
   record the decisions in the delivery, build, then verify with the type
   check, `neus-ui lint` and the visual loop. Run `neus-audit` and the reviewer
-  only when the user asks.
+  only when the user asks. In None mode, quick still derives the system with
+  every step of Phase 2, the specimen included.
 
 ## Phase 1: brief and questions
 
@@ -129,8 +134,10 @@ instead of typing; never write the questions as text when the tool exists:
   in the user's language. The tool adds a free-text answer, so do not add
   "Other" yourself.
 - Facts only the user can give (a phone, prices, a URL) are a question too:
-  "I will type them" and "Leave them out" as options; the user types them
-  in the free-text answer.
+  "Leave them out (Recommended)" first, labelled like every recommended
+  option, then "I will type them"; the user types them in the free-text
+  answer. Never offer a
+  made-up value or a stand-in such as `000-0000` that the page would show.
 - Only when the host has no question tool, ask a short numbered list and
   wait for the reply.
 
@@ -149,8 +156,8 @@ Choose the questions that change the result:
 - For app screens, only when unclear: the primary task, the data and its
   states, the device.
 
-Never ask what the brief already answers. With `brand` set, do not ask about
-palette or type. In None mode, the brand question becomes the system
+Never ask what the brief already answers or the contract sets: with `brand`
+set, do not ask about palette or type, and never ask about the language. In None mode, the brand question becomes the system
 derivation in Phase 2. Record every answer in the spec.
 
 ## Phase 2: derive the system (None mode only)
@@ -188,14 +195,17 @@ Codex, keeps the same direction.
   landing and marketing pages.
 - Implement every state in the spec. Every control does real work or calls a
   clearly named handler.
-- Real, specific copy in the domain's language. No lorem ipsum or stock names.
+- Real, specific copy in the domain's vocabulary, written in the project's
+  `language`. No lorem ipsum or stock names.
 - Sample content. Social proof the brief asks for (testimonials, names,
   roles) is written as realistic examples, marked in the code with a
   `// SAMPLE:` comment (`{/* SAMPLE: */}` inside JSX) above each block and
   listed in the delivery summary; the page itself shows no notice. Business
   facts (prices, trial days, guarantees, metrics, customer counts) appear
   only when the brief gives them: otherwise leave them out or ask. Never
-  invent them.
+  invent them. Example values the user approved (a rate or default a
+  calculator needs) are sample content too: `SAMPLE:` in the code and
+  called an example on the page.
 - Built-in texts are English. On a page in another language, pass them in the
   project's `language`: Select and MultiSelect `searchBarPlaceholder` and
   `labels`, Sidebar, Breadcrumbs, Pagination, WeekCalendar, Clock, DateInput,
@@ -228,6 +238,7 @@ component's guide.
 | Plans and prices | `PricingTable` of `PricingCard`s (`featured`, `badge`); prices only from the brief |
 | Group of items (agenda, team) | `Card as="li"` + `CardHeader` + `CardContent` in `Grid as="ul"`; one widget or summary: `Card` |
 | Picture the project lacks | `MediaPlaceholder` (`label` names the shot, marked `SAMPLE:`; with a photo preview line, `pixabayKey` and a short `query`) |
+| The product's own interface on its page | Compose a working slice of it from neus components (`Card` with its real fields, results or records), marked `SAMPLE:`; never a `MediaPlaceholder` |
 | Form | `<form>` + `FormTemplate` + fields, in a `Card` on public pages; `className="form-template__full"` on a field that needs the row |
 | Text field | `Input`; several lines: `Textarea` (`rows`; `autoResize` with `maxRows`) |
 | Help text or required field | `description` (one line, on every field of a row or none; examples go in `placeholder`), `required` |
@@ -269,8 +280,11 @@ landmark, an inline `strong`), styled with neus tokens.
 1. Run the type check and `npx neus-ui lint` on the changed files: lint
    reports contract breaks (P0), raw elements a neus component replaces (P1)
    and the component coverage. Fix every P0 and replace the raw elements it
-   lists. In full mode, then run the review in the `neus-audit` skill and fix
-   its P0 and the P1 items in scope.
+   lists, and run lint again after your last edit so the delivery reports the
+   final code. In full mode, then run the `neus-audit` skill on the changed
+   files (in Codex, follow `.agents/skills/neus-audit/SKILL.md`) and fix its
+   P0 and the P1 items in scope. Reading its rules while you build does not
+   replace this review.
 2. Look at the render. This is mandatory for every new or redesigned page or
    screen:
    1. After the first complete render, run `npx neus-ui shot <route>` from the

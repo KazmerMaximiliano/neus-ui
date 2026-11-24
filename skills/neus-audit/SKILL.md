@@ -88,9 +88,11 @@ say so in the report; never describe a render you did not see.
 
 ## Output
 
-Group by file. One terse line per finding, clickable `file:line`, with its
-severity and source tag (`a11y`, `guidelines`, `neus`, `taste`, `spec`,
-`render`). Explain only when the fix is not obvious.
+Group by file. One terse line per finding: the plain relative `file:line`
+first, with no Markdown link, bold or backticks around it or the tag
+(terminals and scripts read the line as it is), then the severity and source
+tag in brackets (`a11y`, `guidelines`, `neus`, `taste`, `spec`, `render`).
+Explain only when the fix is not obvious.
 
 ```text
 ## src/views/OrdersPage/OrdersPage.tsx

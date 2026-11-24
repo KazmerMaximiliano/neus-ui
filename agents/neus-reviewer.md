@@ -25,5 +25,6 @@ person would do it. Report gaps as `[P1 spec]` findings.
 Do not edit files or install packages. The audit's first pass runs
 `npx neus-ui lint <files> --json`; for the rendered check, run
 `npx neus-ui shot <route> --json`: it reuses the dev server the design session
-left running. Return the audit output format, at most 20 findings, most
-severe first, ending with the verdict line.
+left running. Return the audit output format, each finding a plain
+`file:line [P0 tag] finding` line with no Markdown link or bold, at most 20
+findings, most severe first, ending with the verdict line.

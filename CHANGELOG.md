@@ -8,6 +8,16 @@ breaking change.
 
 ## [Unreleased]
 
+### Changed
+
+- neus-design writes the page in the project's `language` and no longer asks about it. In
+  the question about missing facts, leaving them out is now the recommended option. In None
+  mode, quick mode still derives the system with its specimen. Lint runs again after the
+  last edit, and Codex runs the audit after it builds. A product's page shows its own
+  interface, composed from neus components, instead of a placeholder.
+- neus-audit and neus-reviewer print findings as plain `file:line` lines, without Markdown
+  links or bold, so terminals and scripts can read them.
+
 ## [2.15.0] - Unreleased
 
 ### Added

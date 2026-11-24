@@ -21,7 +21,8 @@ files. Then read the spec (or the request) as the user would and ask whether the
 solve the task it describes, in the order a person would do it; report gaps
 as [P1 spec] findings.
 
-Use the audit output format: grouped by file, `file:line [severity tag]
-finding`, at most 20 findings, most severe first, a Library section for
+Use the audit output format: grouped by file, one plain `file:line [severity
+tag] finding` line per finding (a relative path, never a Markdown link, bold
+or backticks), at most 20 findings, most severe first, a Library section for
 library limitations, and the verdict line.
 """

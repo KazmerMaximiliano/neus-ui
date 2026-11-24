@@ -148,7 +148,11 @@ two. For every device you leave out, something must take its place.
   two- or three-word `query` in the page's language: a stock photo previews the
   shot while the page is designed, and the block stays `SAMPLE:` to replace.
   In islands, previews appear only inside a hydrated island. A page about
-  people or a place needs pictures.
+  people or a place needs pictures. A page about a software product shows
+  the product: compose a working slice of its interface from neus components
+  with sample data (what the user enters and what the product answers, a few
+  of its real records) as the hero's media, marked `SAMPLE:`. A placeholder
+  stands in for a photograph, never for the product's own interface.
 - **Motion.** Motion explains a change or performs the idea; `transform` and
   `opacity` only, with a `prefers-reduced-motion` fallback.
 
