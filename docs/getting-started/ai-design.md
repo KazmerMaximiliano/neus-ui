@@ -40,7 +40,7 @@ Pipes, agents and `--json` get the output alone.
 | --- | --- | --- |
 | `neus.config.json` | `neus-ui init` | Framework, rendering mode, system, derived system, scheme, colors, brand, language, agents and paths |
 | `<styles>/neus.theme.css` | `neus-ui init` | Custom action colors as static CSS (server-rendered hosts) |
-| `src/neus/neus.theme.ts` + `NeusRoot.tsx` | `neus-ui init` / you | Global ThemeProvider values and root (client-only hosts) |
+| `<source>/neus/neus.theme.ts` + `NeusRoot.tsx` | `neus-ui init` / you | Global ThemeProvider values and root (client-only hosts) |
 | `<styles>/neus.overrides.css` | You | Project-wide token overrides, including the brand's ground, ink and faces |
 | `<styles>/neus.system.css` | `neus-ui design build` | None mode: the derived system, compiled from `design/system/DESIGN.md` |
 | `src/layouts/NeusLayout.astro` | You | Astro layout with theme attributes, fonts and stylesheets |
@@ -60,20 +60,26 @@ mode for one screen, a widget or a change: quick mode skips the spec file, the a
 reviewer, and keeps the brand question, `neus-ui lint` and the screenshots.
 
 1. **Contract.** Runs `npx neus-ui context` (the active system, key tokens, catalog,
-   which component answers which need and, when an `.env` file has a Pixabay key, the
-   expression that turns on MediaPlaceholder photo previews) and `npx neus-ui docs <Name>` for each component it
+   which component answers which need, the icon set the project depends on and, when an
+   `.env` file has a Pixabay key, the expression that turns on MediaPlaceholder photo previews) and `npx neus-ui docs <Name>` for each component it
    will use.
-2. **One round of questions** for every new page, screen or product: the brand when it was
+2. **Inspiration**, while the brand or the system is still open (below): pictures of real
+   designs, searched automatically or supplied by you, screened and recorded in
+   `design/inspiration/board.md` before any brand or brief.
+3. **One round of questions** for every new page, screen or product: the brand when it was
    never decided (two or three directions built for the subject, or the system as it is),
-   the composition of a public page, pictures and missing facts. The chosen brand is applied
+   the composition of a public page, pictures (with a Pixabay key option when the project has
+   none, written to `.env.development.local`), the icon set when the project has none
+   (`@fluentui/react-icons` recommended, `@phosphor-icons/react`, `lucide-react` or
+   `@tabler/icons-react`; the installed dependency records the choice) and missing facts. The chosen brand is applied
    with `npx neus-ui init --primary <hex> --brand "..."` and a block of ground, ink and font
    tokens in `neus.overrides.css`, and recorded in `neus.config.json`.
-3. **System derivation**, in None mode only (below).
-4. **Spec.** Writes `design/specs/<slug>.md`, so another session, in Claude Code or Codex,
+4. **System derivation**, in None mode only (below).
+5. **Spec.** Writes `design/specs/<slug>.md`, so another session, in Claude Code or Codex,
    continues in the same direction.
-5. **Build.** Composes Neus components, choosing the lowest step of the customization
+6. **Build.** Composes Neus components, choosing the lowest step of the customization
    ladder: props, palette, tokens, part classes, part styles.
-6. **Verify.** Runs `neus-ui lint` and the `neus-audit` skill, looks at the render with `neus-ui shot` (up to
+7. **Verify.** Runs `neus-ui lint` and the `neus-audit` skill, looks at the render with `neus-ui shot` (up to
    three rounds of screenshots and fixes), then asks the `neus-reviewer` subagent for an
    independent review of new public pages, products and multi-screen flows.
 
@@ -83,19 +89,81 @@ reviewer, and keeps the brand question, `neus-ui lint` and the screenshots.
 npx neus-ui shot /                       # starts the dev script if needed
 npx neus-ui shot / /pricing --widths 1440,768,390
 npx neus-ui shot / --url http://localhost:3000 --json
+npx neus-ui shot / --compare .neus/inspiration/1-dribbble-com.jpg --frame 64,56,896,460
 npx neus-ui shot --stop                  # stops the server neus-ui shot started
 ```
 
 `neus-ui shot` captures every route full page at each width into `.neus/shots/<route>-<width>.png`
 and reports horizontal scroll, content cut off by `overflow: hidden`, FormTemplate rows with fields of uneven height, console errors, the body text size, fonts that did
-not load, solid buttons per viewport and the active system, scheme and primary color. Without
+not load, solid buttons per viewport, blocks laid over the top third of a picture (where a card
+would hide a face or a head) or over text (a card under the picture it should hang from, a
+cut-out over a card), cards of one list off its grid (a staircase, a zig-zag, a centered last row) or
+with titles at different depths, MediaPlaceholders that previewed no photo though the project has a Pixabay
+key, and the active system, scheme and primary color. With a key it waits for the previews to
+load, and it keeps the page's storage in `.neus/browser-state.json`, so previews stay cached
+between rounds. Without
 `--url` it runs the project's `dev` script, reads the URL it prints and leaves it running for
-the next round. `.neus/` ignores itself in git.
+the next round; the skill stops it when it delivers. `--compare <image>` also writes `.neus/shots/<route>-compare.png`: the image on
+the left and the top of the first route's widest shot on the right, cut to the image's
+proportions, so a reference and the build can be read side by side. `--frame x,y,width,height`
+crops the image to the page first, leaving out how a gallery shot presents it (a backdrop, a
+browser frame, a device). `.neus/` ignores itself in git.
 
 It uses an installed Chrome, Edge or Chromium (or `--browser <path>`) through
 `playwright-core`, an optional dependency of neus-ui, and never downloads a browser. When it
 finds none it exits with code 2, and the skill says so instead of claiming it reviewed the
 render.
+
+## Inspiration: `neus-ui inspire`
+
+When the brand or the system is still open, the skill starts from pictures of real designs.
+It infers the mode from your request:
+
+| Mode | When | What happens |
+| --- | --- | --- |
+| Automatic | You give no references | It writes three queries from the subject (what it is in its field, the same kind of page or interface in any field, its tone in another field), finds two or three entries each on Dribbble, Pinterest, Awwwards, One Page Love and Contra, plus two or three live sites of the best-known products or events of the field (never a direct competitor as the lead), with the agent's web search, captures them in random order, screens them and scores the survivors (how far they move from the default look, how finished they are, how much of the page they show flat, their fit with the subject). When none clears the bar it searches again from other angles, up to three rounds; then it keeps the final two or three, the highest score as the lead |
+| Manual | You attach images or paste URLs or files | It captures and screens those, and says which parts of them cannot be built |
+| Exact | You ask to follow a design exactly (a Claude Design or Open Design link or export, your mockup) | The design is the spec: measured, built as it is, compared screenshot by screenshot; no brand question |
+
+```bash
+npx neus-ui inspire --shuffle https://dribbble.com/shots/<id> https://www.pinterest.com/pin/<id>/
+npx neus-ui inspire https://example.com ./export.html ./moodboard.png --json
+```
+
+`neus-ui inspire` captures each input into `.neus/inspiration/`: the pictures of a gallery entry
+(Dribbble, Pinterest, One Page Love, Contra), the live site an entry links to when its pictures
+show one screen (Awwwards), the whole of any other page or `.html` export at 1440 px, scrolled
+first so lazy content loads, together with the faces, colors and button its browser computed, or
+a local image. A capture taller than three screens is cut into parts read top to bottom
+(`<n>-<name>.png`, `<n>-<name>-2.png`...), so the sections below the hero stay legible. It prints
+the dominant colors of each capture and writes `sheet.png`, a numbered contact sheet of the first
+part of each that the agent reads to choose. `--shuffle` numbers the captures in a random order,
+so a search's ranking does not become their order on the sheet. Pages behind a bot
+check or a login are reported as blocked; Behance blocks automated visits, so give it
+screenshots of Behance projects. It uses the same browser as `neus-ui shot` and exits with 2
+without one.
+
+Before it chooses, the skill screens every candidate and rejects concept art that cannot ship:
+no grid, an interface laid over one bespoke illustration or 3D scene, pictures nobody can
+source, a widget of every kind with navigation twice, an unclear device, or two or more of the
+generated-look tells. The lead reference is the visual target: the page reads as its sibling,
+with its hero anatomy (container, picture treatment such as a cut-out over an arch, overlapping
+cards, secondary row), its sizes measured at 1440 px, its ground and surfaces, type voice, card
+style, icons and decoration, carried into every section by reshaping the neus sections with
+their slots, class hooks and page CSS. The other references only arrange the sections the lead
+does not show. Four things are the project's own: the brand's hues, a new identity that moves
+away from the references' palettes, the display face's family, the pictures and the copy. Each
+render is compared with the lead's page, cropped out of its presentation (a gallery shot's
+backdrop, browser frame or device mockup is never design), side by side (`npx neus-ui shot
+--compare --frame`) until only those
+differ, with design judgment as the gate: no element covering another's text, the header keeping
+its behavior, no element added only to match the lead's count. It records the references it kept (with their authors), the ones it rejected and why,
+and the look and structure it took in `design/inspiration/board.md`; later sessions read the
+board instead of searching again.
+
+Captures are references, not assets: they stay in `.neus/`, which git ignores, and never reach
+the page. Dribbble's and Pinterest's terms restrict automated access; the command visits only
+the entries passed to it, once per run, when you start a design.
 
 ## Context, guides and lint
 
@@ -126,7 +194,7 @@ with 1 when it finds a P0.
 | Taste | Product-screen rules against the generated look (card-in-card layouts, invented KPI tiles, gradient chrome, filler copy) and, for public pages, substance rules (Heading display, 16px Text, Section bands at the system's width, an anchor per section) and a sample-content policy, adapted from taste-skill (MIT) and Open Design (Apache 2.0); see [third-party notices](../../THIRD_PARTY_NOTICES.md) |
 | Brand | Two or three brand directions built for the subject (action color, ground, display face, button case), offered as a question with the system as it is; applied through `neus-ui init` and `neus.overrides.css` |
 | Directions | `scripts/deal-directions.mjs` deals the hero, features, testimonials and call-to-action layouts of a public page; in None mode it also deals palette, type pairing, shape, density and elevation for the derived system |
-| Inspiration | An index of the VoltAgent/awesome-design-md analyses; the agent takes concepts, never identities |
+| Inspiration | Pictures of real designs found automatically, supplied by you or followed exactly, captured by `neus-ui inspire`, screened for over-design and unbuildable concept art and recorded in a board; the VoltAgent/awesome-design-md index as a fallback; concepts, never identities |
 | Audit | Type checks, `neus-ui lint`, the Vercel Web Interface Guidelines and the design contract, reported as `file:line` with P0/P1/P2 |
 | Review | The `neus-reviewer` subagent judges the result against the spec without the conversation that produced it |
 

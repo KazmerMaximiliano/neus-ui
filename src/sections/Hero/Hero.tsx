@@ -15,6 +15,7 @@ export const Hero = ({
   actions,
   note,
   media,
+  children,
   variant = "split",
   titleAs = "h1",
   className,
@@ -69,6 +70,7 @@ export const Hero = ({
             {note}
           </Text>
         )}
+        {children}
       </div>
       {media != null && <div className={join("hero__media", mediaClassName)} style={mediaStyle}>{media}</div>}
     </Section>

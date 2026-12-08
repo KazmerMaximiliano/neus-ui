@@ -7,9 +7,15 @@ Shortlist of the DESIGN.md analyses in
 brand, not official assets; see [inspiration.md](inspiration.md) for how to
 use them without copying an identity.
 
+Pictures from the galleries come first (automatic mode in inspiration.md).
+Use this index when the host has no web search, or when a second search round
+still leaves fewer than two references that pass the viability screen.
+
 Full document: `https://raw.githubusercontent.com/VoltAgent/awesome-design-md/main/design-md/<id>/DESIGN.md`.
 Fetch one to three of them only when the host allows network access;
 otherwise use the six neus systems in `node_modules/neus-ui/src/design-systems/`.
+Save a fetched document under `design/inspiration/<id>.md` and list it in the
+board, so later sessions reuse it.
 
 
 ## AI & LLM Platforms

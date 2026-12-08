@@ -10,7 +10,7 @@ import {
 
 // ponytail: settled searches stay in memory while the tab lives and expired storage entries are
 // never pruned; both are a few bytes per query, add a sweep if a page ever searches hundreds.
-const searches = new Map<string, Promise<PixabayPhoto | null>>();
+const searches = new Map<string, Promise<PixabayPhoto[]>>();
 
 const readStored = (id: string) => {
   try {
@@ -21,22 +21,22 @@ const readStored = (id: string) => {
   }
 };
 
-const store = (id: string, photo: PixabayPhoto | null) => {
+const store = (id: string, photos: PixabayPhoto[]) => {
   try {
-    localStorage.setItem(PIXABAY_STORAGE_PREFIX + id, JSON.stringify({ at: Date.now(), photo }));
+    localStorage.setItem(PIXABAY_STORAGE_PREFIX + id, JSON.stringify({ at: Date.now(), photos }));
   } catch {
     // Storage full or disabled: the in-memory search still serves this tab.
   }
 };
 
 /**
- * Finds the first safe photo for a query, or null when there is none. Searches are shared while
- * pending and cached for 24 hours, as Pixabay's terms require; the cache never holds the key.
+ * Finds the safe photos for a query, best match first, or none. Searches are shared while pending
+ * and cached for 24 hours, as Pixabay's terms require; the cache never holds the key.
  */
-export const searchPixabayPhoto = ({ key, query, ratio, lang }: PixabayPhotoSearch): Promise<PixabayPhoto | null> => {
+export const searchPixabayPhotos = ({ key, query, ratio, lang, transparent }: PixabayPhotoSearch): Promise<PixabayPhoto[]> => {
   const q = query.trim().slice(0, PIXABAY_QUERY_MAX_LENGTH);
   // An empty query would return Pixabay's general feed.
-  if (!q) return Promise.resolve(null);
+  if (!q) return Promise.resolve([]);
   const params = new URLSearchParams({ q, ...PIXABAY_SEARCH });
   const [width, height = 1] = ratio.split("/").map(Number);
   if (width > 0 && height > 0 && width !== height) {
@@ -44,19 +44,20 @@ export const searchPixabayPhoto = ({ key, query, ratio, lang }: PixabayPhotoSear
   }
   const language = lang?.split("-")[0].toLowerCase();
   if (language && PIXABAY_LANGUAGES.includes(language)) params.set("lang", language);
+  if (transparent) params.set("colors", "transparent");
   const id = params.toString();
   const pending = searches.get(id);
   if (pending) return pending;
   const stored = readStored(id);
   const search = stored
-    ? Promise.resolve(stored.photo)
+    ? Promise.resolve(stored.photos)
     : fetch(`${PIXABAY_API_URL}?key=${encodeURIComponent(key)}&${id}`).then(async (response) => {
       if (!response.ok) throw new Error(`Pixabay search failed with status ${response.status}`);
-      const { hits } = (await response.json()) as { hits?: { webformatURL: string; user: string }[] };
-      const photo = hits?.[0] ? { src: hits[0].webformatURL, credit: hits[0].user } : null;
+      const { hits } = (await response.json()) as { hits?: { id: number; webformatURL: string; user: string }[] };
+      const photos = (hits ?? []).map(({ id: photoId, webformatURL, user }) => ({ id: photoId, src: webformatURL, credit: user }));
       // A search without hits is an answer too; failures are not cached.
-      store(id, photo);
-      return photo;
+      store(id, photos);
+      return photos;
     });
   searches.set(id, search);
   search.catch(() => searches.delete(id));

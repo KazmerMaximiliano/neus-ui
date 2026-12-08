@@ -4,6 +4,7 @@ slug: energy-widget
 surface: app
 mode: quick
 route: /
+leaks: energy savings, home energy, heating, kwh
 ---
 
 Design an interactive 'Home Energy Savings Calculator' widget.

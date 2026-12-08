@@ -43,7 +43,8 @@ need `useTheme()` in `<ThemeProvider scope="local">`.
 
 ## Vite and other client-only apps
 
-Wrap the root once in a global ThemeProvider (`neus-ui init` writes `src/neus/NeusRoot.tsx`).
+Wrap the root once in a global ThemeProvider (`neus-ui init` writes `src/neus/NeusRoot.tsx`, or
+`neus/NeusRoot.tsx` in the folder `paths.source` names, such as Laravel's `resources/js`).
 The provider applies its attributes and variables in a layout effect, before the first
 paint.
 
@@ -129,6 +130,23 @@ import { OrdersScreen } from "../components/OrdersScreen";
 ```
 
 Do not render a global ThemeProvider inside islands: each island is its own React root.
+
+## Other React hosts
+
+Any web host that renders React to the DOM works the same way once you know how it renders:
+
+| The host…                                                                          | Follow                                                   |
+| ---------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| renders every page in the browser from one client root (Rsbuild, webpack, Inertia) | [client-only apps](#vite-and-other-client-only-apps)     |
+| renders React to HTML on the server or at build time, then hydrates it (Gatsby)    | [Theme without JavaScript](#theme-without-javascript)    |
+| runs React Server Components (Waku)                                                | [Next.js App Router](#nextjs-app-router)                 |
+| renders the page with another technology and mounts React in parts of it           | [Astro](#astro), with the host's templates as the layout |
+
+`npx neus-ui init` asks how the project renders when it does not recognize the host, writes
+its client files in the folder of the client code (`--source <dir>` when it guesses wrong) and
+prints the wiring against the file or template that renders `<html>`. A Pixabay key for photo
+previews uses the prefix the host exposes to the browser. React Native renders no DOM, so
+Neus UI does not apply there.
 
 ## Dark mode before paint
 

@@ -26,7 +26,8 @@
   }
 }
 
-.stack:is(ul, ol) {
+/* No specificity, so a page class that sets margin or padding on the list wins. */
+:where(.stack:is(ul, ol)) {
   margin: 0;
   padding: 0;
   list-style: none;

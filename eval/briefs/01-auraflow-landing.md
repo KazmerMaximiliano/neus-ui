@@ -4,6 +4,7 @@ slug: auraflow-landing
 surface: page
 mode: full
 route: /
+leaks: auraflow, meditat*, mindful*, stressed
 ---
 
 A minimalist, modern landing page for a startup called 'AuraFlow', an AI meditation app aimed at stressed young professionals.

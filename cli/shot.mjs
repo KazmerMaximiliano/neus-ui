@@ -1,4 +1,4 @@
-/* global document, window, location, getComputedStyle, NodeFilter */
+/* global document, window, location, getComputedStyle, Image, NodeFilter */
 import { spawn, spawnSync } from "node:child_process";
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -8,20 +8,26 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 import { parseArgs, stripVTControlCharacters } from "node:util";
 import {
-  BROWSER_PATHS, FRAMEWORK_PORTS, LOCKFILES, NEUS_DIR, PORT_FALLBACK_AFTER_MS, SHOT_LIMITS, SHOT_TIMEOUT_S,
-  SHOT_VIEWPORT, SHOT_WIDTHS, SYSTEM_FONT_FAMILIES,
+  BROWSER_PATHS, FRAMEWORK_PORTS, INSPIRATION_IMAGE_TYPES, LOCKFILES, NEUS_DIR, PORT_FALLBACK_AFTER_MS, SHOT_COMPARE_PX,
+  SHOT_LIMITS, SHOT_PREVIEW_WAIT, SHOT_TIMEOUT_S, SHOT_VIEWPORT, SHOT_WIDTHS, SYSTEM_FONT_FAMILIES,
 } from "./neus.consts.mjs";
+import { pixabayKey } from "./context.mjs";
 import { detectProject, readJson, toPosix } from "./neus.utils.mjs";
 
 const HELP = `Usage: npx neus-ui shot [routes...] [options]
 
 Screenshots each route (default /) full page at every width into ${NEUS_DIR}/shots/ and
 reports horizontal overflow, content cut off by overflow: hidden, console errors, the body text size, fonts
-that did not load and solid buttons per viewport. Without --url it starts the
+that did not load, solid buttons per viewport, blocks laid over the top third of a picture or over text, cards
+off their grid or with titles out of line, and MediaPlaceholders that previewed no photo though the project has a Pixabay key. Without --url it starts the
 project's dev script and leaves it running for the next round.
 
 Options:
   --url <base>        Base URL of a server that is already running
+  --compare <image>   Also write <route>-compare.png: the image on the left, the first route at the
+                      widest width on the right, cropped to the image's proportions
+  --frame <x,y,w,h>   With --compare: only this box of the image, in its pixels (the page inside a
+                      presentation: a shot's backdrop, a browser frame or a device left out)
   --widths <list>     Viewport widths in px (default ${SHOT_WIDTHS})
   --browser <path>    Chrome, Edge or Chromium executable to use
   --timeout <s>       Seconds to wait for the dev server (default ${SHOT_TIMEOUT_S})
@@ -32,9 +38,9 @@ Options:
 Exit codes: 0 screenshots taken (problems are reported, not failures),
 1 the server or a page failed, 2 no browser or playwright-core.`;
 
-const NO_PLAYWRIGHT = "neus-ui shot needs playwright-core, an optional dependency of neus-ui that is not installed.\n" +
+export const NO_PLAYWRIGHT = "neus-ui shot and inspire need playwright-core, an optional dependency of neus-ui that is not installed.\n" +
   "Install it with `npm i -D playwright-core`; it downloads no browser.";
-const NO_BROWSER = "No Chrome, Edge or Chromium found. Install one or pass --browser <path>; neus-ui shot never downloads browsers.";
+export const NO_BROWSER = "No Chrome, Edge or Chromium found. Install one or pass --browser <path>; neus-ui never downloads browsers.";
 
 /** File-name slug of a route: "/" is "index", "/a/b?x" is "a-b". */
 export const routeSlug = (route) =>
@@ -70,7 +76,7 @@ export const findBrowser = (explicit, chromium) => {
   }
 };
 
-const loadPlaywright = async (root) => {
+export const loadPlaywright = async (root) => {
   try {
     return await import("playwright-core");
   } catch {
@@ -87,7 +93,36 @@ const loadPlaywright = async (root) => {
   return null;
 };
 
-const neusDir = (root) => {
+export const dataUrl = (file) =>
+  `data:${INSPIRATION_IMAGE_TYPES[path.extname(file).toLowerCase()] ?? "image/png"};base64,${readFileSync(file).toString("base64")}`;
+
+/** A reference beside the top of a build shot cropped to the reference's proportions, at the same width. */
+export const compareHtml = (reference, build) => `<!doctype html><html><head><meta charset="utf-8"><style>
+  body { margin: 0; padding: 16px; background: #71717a; display: grid; grid-template-columns: repeat(2, ${SHOT_COMPARE_PX}px); gap: 16px; }
+  img { display: block; width: 100%; } div { position: relative; overflow: hidden; } div img { position: absolute; inset: 0 auto auto 0; }
+</style></head><body><img src="${reference}"><div><img src="${dataUrl(build)}"></div></body></html>`;
+
+/** In the page: the box [x, y, width, height] of a picture, as a PNG data URL. */
+const cropPicture = async ({ source, frame: [x, y, width, height] }) => {
+  const image = new Image();
+  image.src = source;
+  await image.decode();
+  const canvas = document.createElement("canvas");
+  [canvas.width, canvas.height] = [width, height];
+  canvas.getContext("2d").drawImage(image, x, y, width, height, 0, 0, width, height);
+  return canvas.toDataURL("image/png");
+};
+
+/** "x,y,width,height" in pixels, or an error that says what --frame takes. */
+export const parseFrame = (value) => {
+  const frame = value.split(",").map(Number);
+  if (frame.length !== 4 || !frame.every(Number.isFinite) || frame[0] < 0 || frame[1] < 0 || frame[2] < 1 || frame[3] < 1) {
+    throw new Error("--frame takes the page's box in the image's pixels: x,y,width,height (such as 64,56,896,656).");
+  }
+  return frame;
+};
+
+export const neusDir = (root) => {
   const dir = path.join(root, NEUS_DIR);
   mkdirSync(dir, { recursive: true });
   // Self-ignored, so screenshots and logs never reach a commit.
@@ -182,7 +217,7 @@ const stopServer = (root) => {
 };
 
 /** Runs inside the page, so it must stay self-contained. */
-export const measure = ({ systemFonts, formRowSlackPx }) => {
+export const measure = ({ systemFonts, formRowSlackPx, alignSlackPx, cardMinPx, pictureMinPx, coverSharePct }) => {
   const ignored = new Set(systemFonts);
   const visible = (element) => element.getClientRects().length > 0 && getComputedStyle(element).visibility !== "hidden";
   const firstFamily = (style) => style.fontFamily.split(",")[0].trim().replace(/^["']|["']$/g, "");
@@ -232,6 +267,155 @@ export const measure = ({ systemFonts, formRowSlackPx }) => {
       if (high.height - low.height > formRowSlackPx) unevenForms.push({ taller: high.name, shorter: low.name, px: Math.round(high.height - low.height) });
     }
   }
+  // Cards side by side whose titles start at different depths: a shorter text pushed down (space-between,
+  // margin-top: auto). Each title is measured from its own card's top, so a card off the grid is reported once, below.
+  const misalignedTitles = [];
+  for (const list of document.body.querySelectorAll("*")) {
+    if (misalignedTitles.length === 5 || list.children.length < 2) continue;
+    const rows = {};
+    for (const item of list.children) {
+      const title = item.querySelector("h2, h3, h4, h5, h6");
+      if (!title || !visible(item) || !visible(title)) continue;
+      const box = item.getBoundingClientRect();
+      (rows[`${Math.round(box.top)} ${label(item)} ${Math.round(box.width)}`] ??= []).push({
+        title: title.textContent.trim().replace(/\s+/g, " ").slice(0, 40), depth: title.getBoundingClientRect().top - box.top,
+      });
+    }
+    for (const cards of Object.values(rows)) {
+      const [high, low] = [cards.reduce((a, b) => a.depth <= b.depth ? a : b), cards.reduce((a, b) => a.depth >= b.depth ? a : b)];
+      if (low.depth - high.depth > alignSlackPx) misalignedTitles.push({ lower: low.title, higher: high.title, px: Math.round(low.depth - high.depth) });
+    }
+  }
+  // Cards of one list off its grid: a staircase, a zig-zag or a centered last row. Cards overlapping the first of a row
+  // share it; every card should start on a column line of the fullest row. Decoration (aria-hidden, no text) is free.
+  const offGridCards = [];
+  for (const list of document.body.querySelectorAll("*")) {
+    if (offGridCards.length === 5 || list.children.length < 3 || list.closest("[aria-hidden=true]")) continue;
+    const cards = [...list.children].filter((item) => visible(item) && item.textContent.trim())
+      .map((item) => ({ item, box: item.getBoundingClientRect() }))
+      .filter(({ box }) => box.width >= cardMinPx && box.height >= cardMinPx);
+    if (cards.length < 3 || new Set(cards.map(({ item }) => label(item))).size > 1) continue;
+    const rows = [];
+    for (const card of cards.toSorted((a, b) => a.box.top - b.box.top)) {
+      const row = rows.at(-1);
+      if (row && card.box.top < row[0].box.bottom - alignSlackPx) row.push(card);
+      else rows.push([card]);
+    }
+    const fullest = rows.reduce((a, b) => b.length > a.length ? b : a);
+    if (rows.length < 2 || fullest.length < 2) continue;
+    const off = cards.map(({ item, box }) => ({ item, px: Math.min(...fullest.map((column) => Math.abs(column.box.left - box.left))) }))
+      .find(({ px }) => px > alignSlackPx);
+    if (off) {
+      const name = off.item.querySelector("h2, h3, h4, h5, h6, blockquote, p")?.textContent ?? off.item.textContent;
+      offGridCards.push({ card: name.trim().replace(/\s+/g, " ").slice(0, 40) || label(off.item), px: Math.round(off.px) });
+    }
+  }
+  // Blocks painted over the top third of a picture's painted area (object-fit: contain leaves margins), where faces
+  // and heads usually are. Hit-tested on a grid with the picture scrolled into view; pinned headers are skipped.
+  // ponytail: the top third stands in for "the subject's face"; the report asks the agent to look at the shot.
+  const coveredPictures = [];
+  const pinned = (element) => {
+    for (let node = element; node; node = node.parentElement) if (["fixed", "sticky"].includes(getComputedStyle(node).position)) return true;
+    return false;
+  };
+  const offset = (value, free) => value.endsWith("%") ? free * parseFloat(value) / 100 : parseFloat(value) || 0;
+  const scrolled = window.scrollY;
+  for (const picture of document.querySelectorAll("img")) {
+    const { width: shownWidth, height: shownHeight } = picture.getBoundingClientRect();
+    if (!picture.complete || !picture.naturalWidth || shownWidth < pictureMinPx || shownHeight < pictureMinPx ||
+      !visible(picture) || getComputedStyle(picture).opacity === "0") continue;
+    picture.scrollIntoView({ block: "center", behavior: "instant" });
+    const style = getComputedStyle(picture);
+    let { left: x, top: y, width: w, height: h } = picture.getBoundingClientRect();
+    if (style.objectFit === "contain") {
+      const scale = Math.min(w / picture.naturalWidth, h / picture.naturalHeight);
+      const [paintedWidth, paintedHeight] = [picture.naturalWidth * scale, picture.naturalHeight * scale];
+      const [positionX, positionY = positionX] = style.objectPosition.split(" ");
+      x += offset(positionX, w - paintedWidth);
+      y += offset(positionY, h - paintedHeight);
+      [w, h] = [paintedWidth, paintedHeight];
+    }
+    const frame = picture.closest("[role=img]") ?? picture;
+    const hits = new Map();
+    let points = 0;
+    for (let row = 0; row < 4; row++) {
+      for (let column = 0; column < 10; column++) {
+        const [pointX, pointY] = [x + w * (column + 0.5) / 10, y + h / 3 * (row + 0.5) / 4];
+        if (pointY < 0 || pointY > window.innerHeight) continue;
+        points++;
+        const hit = document.elementFromPoint(pointX, pointY);
+        if (!hit || frame.contains(hit) || hit.contains(picture) || pinned(hit)) continue;
+        // The block that covers it: the outermost ancestor of the hit that is not also an ancestor of the picture.
+        let block = hit;
+        while (block.parentElement && !block.parentElement.contains(picture)) block = block.parentElement;
+        hits.set(block, (hits.get(block) ?? 0) + 1);
+      }
+    }
+    for (const [block, count] of hits) {
+      const share = Math.round(count / points * 100);
+      if (share < coverSharePct) continue;
+      coveredPictures.push({
+        picture: frame.getAttribute("aria-label") || picture.alt || picture.src.split("/").pop().split("?")[0],
+        cover: block.innerText.trim().replace(/\s+/g, " ").slice(0, 40) || label(block),
+        share,
+      });
+    }
+  }
+  // Text another block is painted over: a card under the picture it should hang over, a cut-out or a card over a
+  // card's lines. Each line is hit-tested at three points, in the middle half of a screen so pinned headers stay clear;
+  // lines are measured after each scroll, since pictures that load on the way move what lies below them.
+  // ponytail: blocks with pointer-events: none are invisible to the hit test; they are decoration more often than not.
+  // A transparent picture's empty corners count as painted; an svg's do not (the hit lands on the svg itself).
+  const coveredText = [];
+  const paints = (element) => {
+    const style = getComputedStyle(element);
+    return ["IMG", "VIDEO", "CANVAS"].includes(element.tagName) || style.backgroundImage !== "none" ||
+      !/^(transparent|rgba\(.*,\s*0\))$/.test(style.backgroundColor);
+  };
+  // The innermost painted element between the hit and the outermost block over the text, or null.
+  const cover = (parent, x, y) => {
+    const hit = document.elementFromPoint(x, y);
+    if (!hit || parent.contains(hit) || hit.contains(parent) || pinned(hit)) return null;
+    let painted = paints(hit) || Boolean(hit.ownerSVGElement) ? hit : null;
+    for (let block = hit; block.parentElement && !block.parentElement.contains(parent);) {
+      block = block.parentElement;
+      painted ??= paints(block) ? block : null;
+    }
+    return painted;
+  };
+  const texts = [];
+  const reported = new Set();
+  const lines = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let node = lines.nextNode(); node; node = lines.nextNode()) {
+    const parent = node.parentElement;
+    if (node.textContent.trim().length >= 3 && parent && visible(parent) && !parent.closest(".media-placeholder")) texts.push(node);
+  }
+  const half = window.innerHeight / 2;
+  for (let top = 0; top < root.scrollHeight && coveredText.length < 5; top += half) {
+    window.scrollTo({ top, behavior: "instant" });
+    const last = top + window.innerHeight >= root.scrollHeight;
+    const [from, to] = [top ? half / 2 : 0, last ? window.innerHeight : half * 1.5];
+    for (const node of texts) {
+      if (coveredText.length === 5) break;
+      if (reported.has(node)) continue;
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      const block = [...range.getClientRects()]
+        .filter((box) => box.width >= 4 && box.height >= 4 && box.top + box.height / 2 >= from && box.top + box.height / 2 < to)
+        .flatMap((box) => [0.25, 0.5, 0.75].map((share) => [box.left + box.width * share, box.top + box.height / 2]))
+        .filter(([x]) => x >= 0 && x <= width)
+        .reduce((found, [x, y]) => found ?? cover(node.parentElement, x, y), null);
+      if (!block) continue;
+      reported.add(node);
+      coveredText.push({
+        text: node.textContent.trim().replace(/\s+/g, " ").slice(0, 40),
+        cover: block.closest("[role=img]")?.getAttribute("aria-label") || block.innerText?.trim().replace(/\s+/g, " ").slice(0, 40) || label(block),
+      });
+    }
+    if (last) break;
+  }
+  const previews = { frames: document.querySelectorAll(".media-placeholder").length, loaded: document.querySelectorAll(".media-placeholder[data-loaded]").length };
+  window.scrollTo({ top: scrolled, behavior: "instant" });
   // Chrome paints frames from other origins only while they are on screen, so full-page shots show them blank.
   const blankFrames = [...document.querySelectorAll("iframe[src]")]
     .filter((frame) => visible(frame) && new URL(frame.src, location.href).origin !== location.origin).length;
@@ -274,6 +458,11 @@ export const measure = ({ systemFonts, formRowSlackPx }) => {
     overflow: root.scrollWidth > width ? { scrollWidth: root.scrollWidth, offenders } : null,
     clipped,
     unevenForms,
+    misalignedTitles,
+    offGridCards,
+    coveredPictures,
+    coveredText,
+    previews,
     blankFrames,
     minFontPx,
     // The size that carries most of the running text: help text and footnotes may be smaller, the body may not.
@@ -289,16 +478,33 @@ export const measure = ({ systemFonts, formRowSlackPx }) => {
   };
 };
 
+/** Waits until no MediaPlaceholder has gained or finished loading a preview for a while. */
+const settlePreviews = async (page) => {
+  const state = () => page.evaluate(() => [...document.querySelectorAll(".media-placeholder img")].map((image) => Number(image.complete)).join(""));
+  const started = Date.now();
+  let [last, quietSince] = [await state(), Date.now()];
+  while (Date.now() - started < SHOT_PREVIEW_WAIT.timeoutMs && Date.now() - quietSince < SHOT_PREVIEW_WAIT.settleMs) {
+    await sleep(250);
+    const now = await state();
+    // A photo still loading keeps the wait going too.
+    if (now !== last || now.includes("0")) [last, quietSince] = [now, Date.now()];
+  }
+};
+
 /** Screenshots and measures every route at every width. */
-export const shoot = async ({ chromium, executablePath, url, routes, widths, outDir }) => {
+export const shoot = async ({ chromium, executablePath, url, routes, widths, outDir, compare, frame, storage, previews }) => {
   mkdirSync(outDir, { recursive: true });
   const browser = await chromium.launch({ executablePath, headless: true });
+  // One stored profile across runs keeps the page's localStorage: MediaPlaceholder's Pixabay answers stay cached
+  // for 24 hours, so every round shows the same photos and the key stays under its 100 searches a minute.
+  const context = await browser.newContext({ deviceScaleFactor: 1, ...(storage && existsSync(storage) && { storageState: storage }) });
   const pages = [];
   try {
     for (const route of routes) {
       for (const width of widths) {
         const height = width <= SHOT_VIEWPORT.phoneMaxWidth ? SHOT_VIEWPORT.phoneHeight : SHOT_VIEWPORT.height;
-        const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });
+        const page = await context.newPage();
+        await page.setViewportSize({ width, height });
         const consoleErrors = [];
         page.on("console", (message) => {
           if (message.type() === "error") consoleErrors.push(message.text());
@@ -309,13 +515,24 @@ export const shoot = async ({ chromium, executablePath, url, routes, widths, out
         await page.evaluate(async () => {
           await document.fonts.ready;
         });
-        const metrics = await page.evaluate(measure, { systemFonts: SYSTEM_FONT_FAMILIES, formRowSlackPx: SHOT_LIMITS.formRowSlackPx });
+        if (previews) await settlePreviews(page);
+        const metrics = await page.evaluate(measure, { systemFonts: SYSTEM_FONT_FAMILIES, ...SHOT_LIMITS });
         const file = path.join(outDir, `${routeSlug(route)}-${width}.png`);
         await page.screenshot({ path: file, fullPage: true });
         await page.close();
         pages.push({ route, width, file, consoleErrors, ...metrics });
       }
     }
+    if (compare) {
+      const wide = pages.find(({ width }) => width === Math.max(...widths));
+      const sheet = await context.newPage();
+      await sheet.setViewportSize({ width: SHOT_COMPARE_PX * 2 + 48, height: 200 });
+      const reference = frame ? await sheet.evaluate(cropPicture, { source: dataUrl(compare), frame }) : dataUrl(compare);
+      await sheet.setContent(compareHtml(reference, wide.file), { waitUntil: "load" });
+      wide.compare = path.join(outDir, `${routeSlug(wide.route)}-compare.png`);
+      await sheet.screenshot({ path: wide.compare, fullPage: true });
+    }
+    if (storage) await context.storageState({ path: storage });
   } finally {
     await browser.close();
   }
@@ -323,13 +540,29 @@ export const shoot = async ({ chromium, executablePath, url, routes, widths, out
 };
 
 /** Human-readable problems found in the measured pages. */
-export const problems = (pages) => pages.flatMap(({ route, width, overflow, clipped, unevenForms = [], consoleErrors, bodyFontPx, missingFonts, solidCtas }) => {
+export const problems = (pages, { pixabayKey } = {}) => pages.flatMap(({
+  route, width, overflow, clipped, unevenForms = [], misalignedTitles = [], offGridCards = [], coveredPictures = [], coveredText = [], previews, consoleErrors, bodyFontPx, missingFonts,
+  solidCtas,
+}) => {
   const at = `${route} at ${width}px`;
   return [
     overflow && `${at}: horizontal scroll (${overflow.scrollWidth}px wide) from ${overflow.offenders.join(", ") || "the page"}`,
     clipped.length && `${at}: content cut off: ${clipped.join(", ")}`,
     ...unevenForms.map(({ taller, shorter, px }) => `${at}: uneven form row: "${taller}" is ${px}px taller than "${shorter}"; ` +
       "give both fields a hint or neither, keep hints to one line, or put the long one on its own row (form-template__full)"),
+    ...misalignedTitles.map(({ lower, higher, px }) => `${at}: cards side by side start their titles at different depths: "${lower}" ` +
+      `sits ${px}px lower than "${higher}"; line up the icon, the title and the text across the row (no space-between or ` +
+      "margin-top: auto above a title)"),
+    ...offGridCards.map(({ card, px }) => `${at}: cards of one list leave its grid: "${card}" starts ${px}px off the columns ` +
+      "of its fullest row; put every card on the same column lines, each row from the first column (no staircase, zig-zag, " +
+      "half-card offset or centered last row)"),
+    ...coveredPictures.map(({ picture, cover, share }) => `${at}: "${cover}" covers ${share}% of the top third of the picture ` +
+      `"${picture}"; open the shot and move it if it hides a face, a head or the product`),
+    ...coveredText.map(({ text, cover }) => `${at}: "${cover}" is painted over the text "${text}"; keep every text whole: ` +
+      "move the block, or raise the card that should lie on top (position: relative and a z-index)"),
+    pixabayKey && previews?.frames && !previews.loaded && `${at}: none of the ${previews.frames} MediaPlaceholders previewed a photo, ` +
+      `though ${pixabayKey} holds a Pixabay key: restart a dev server started before the key (npx neus-ui shot --stop); ` +
+      "a 429 in the console means more than 100 searches a minute",
     consoleErrors.length && `${at}: ${consoleErrors.length} console error(s), first: ${consoleErrors[0]}`,
     bodyFontPx !== null && bodyFontPx < SHOT_LIMITS.bodyFontPx &&
       `${at}: body text at ${bodyFontPx}px (minimum ${SHOT_LIMITS.bodyFontPx}px)`,
@@ -346,6 +579,7 @@ const formatReport = ({ url, pages, problems: found }, { managed, background }) 
   return [
     `Screenshots of ${url}:`,
     ...pages.map(({ file }) => `  ${file}`),
+    ...pages.filter(({ compare }) => compare).map(({ compare }) => `  ${compare} (reference left, build right)`),
     `Theme: ${[theme.designSystem ?? "no data-design-system", theme.colorScheme, theme.primary && `--color-primary ${theme.primary}`, theme.font]
       .filter(Boolean).join(" · ")}`,
     found.length ? "Problems:" : "No problems found.",
@@ -364,6 +598,8 @@ export const run = async (argv, root = process.cwd()) => {
     allowPositionals: true,
     options: {
       url: { type: "string" },
+      compare: { type: "string" },
+      frame: { type: "string" },
       widths: { type: "string", default: SHOT_WIDTHS },
       browser: { type: "string" },
       timeout: { type: "string", default: SHOT_TIMEOUT_S },
@@ -384,6 +620,9 @@ export const run = async (argv, root = process.cwd()) => {
   if (widths.some((width) => !Number.isInteger(width) || width < 200)) throw new Error("--widths takes pixel widths such as 1440,390.");
   const timeout = Number(values.timeout);
   if (!(timeout > 0)) throw new Error("--timeout takes a number of seconds.");
+  if (values.compare && !existsSync(values.compare)) throw new Error(`--compare: ${values.compare} does not exist.`);
+  if (values.frame && !values.compare) throw new Error("--frame crops the --compare image; pass both.");
+  const frame = values.frame && parseFrame(values.frame);
 
   const playwright = await loadPlaywright(root);
   const chromium = playwright?.chromium ?? playwright?.default?.chromium;
@@ -397,15 +636,19 @@ export const run = async (argv, root = process.cwd()) => {
     return 2;
   }
   const server = await devServer(root, values.url, timeout * 1000);
+  const key = pixabayKey(root);
   const pages = await shoot({
     chromium, executablePath, url: server.url, routes: positionals.length ? positionals : ["/"], widths,
-    outDir: path.join(neusDir(root), "shots"),
+    outDir: path.join(neusDir(root), "shots"), compare: values.compare, frame, storage: path.join(neusDir(root), "browser-state.json"),
+    previews: key.works,
   });
   const report = {
     url: server.url,
     browser: executablePath,
-    pages: pages.map((page) => ({ ...page, file: toPosix(path.relative(root, page.file)) })),
-    problems: problems(pages),
+    pages: pages.map((page) => ({
+      ...page, file: toPosix(path.relative(root, page.file)), ...(page.compare && { compare: toPosix(path.relative(root, page.compare)) }),
+    })),
+    problems: problems(pages, { pixabayKey: key.works ? key.file : undefined }),
   };
   process.stdout.write(`${values.json ? JSON.stringify(report, null, 2) : formatReport(report, server)}\n`);
   return 0;

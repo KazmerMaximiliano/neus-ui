@@ -16,6 +16,8 @@ export type HeroProps = Omit<SectionProps, "title" | "children" | "as" | "contai
   readonly note?: ReactNode;
   /** The visual anchor: the real interface, a live demo, a picture or a MediaPlaceholder. */
   readonly media?: ReactNode;
+  /** Content after the note in the text column: a row of figures, avatars beside a reviews link. */
+  readonly children?: ReactNode;
   /** split puts the media beside the text, centered below it, media-first above it. */
   readonly variant?: HeroVariant;
   readonly titleAs?: HeadingLevel;

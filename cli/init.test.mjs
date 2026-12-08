@@ -4,8 +4,8 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import * as theme from "../src/theme";
-import { syncAttributes, upsertBlock, writeProject } from "./init.mjs";
-import { detectProject } from "./neus.utils.mjs";
+import { nextSteps, syncAttributes, upsertBlock, writeProject } from "./init.mjs";
+import { detectProject, sourceDir } from "./neus.utils.mjs";
 
 const project = (pkg, dirs = []) => {
   const root = mkdtempSync(path.join(tmpdir(), "neus-init-"));
@@ -84,6 +84,24 @@ describe("neus-ui init", () => {
     expect(layout).toContain("family=IBM+Plex+Sans");
     expect(layout).not.toContain("{{");
   });
+
+  it("writes in the host's source folder and points an unknown host at its own root document", () => {
+    const laravel = project({ devDependencies: { vite: "8" } }, ["resources/js"]);
+    expect(sourceDir(laravel)).toBe("resources/js");
+    const spa = config({ framework: "vite", rendering: "spa", paths: { source: "resources/js", styles: "resources/css" } });
+    writeProject(laravel, spa, theme);
+    expect(existsSync(path.join(laravel, "resources/js/neus/NeusRoot.tsx"))).toBe(true);
+    expect(nextSteps(laravel, spa)).toContain('import "neus-ui/dist/neus-ui.css", then "../css/neus.overrides.css"');
+
+    const host = project({}, ["src"]);
+    const islands = config({ framework: "react", rendering: "islands" });
+    writeProject(host, islands, theme);
+    expect(existsSync(path.join(host, "src/layouts/NeusLayout.astro"))).toBe(false);
+    expect(existsSync(path.join(host, "src/styles/neus.theme.css"))).toBe(true);
+    const steps = nextSteps(host, islands);
+    expect(steps).toContain("The file or template that renders <html>");
+    expect(steps).toContain('then "./src/styles/neus.theme.css"');
+  });
 });
 
 describe("neus-ui init flags", () => {
@@ -114,6 +132,18 @@ describe("neus-ui init flags", () => {
     expect(JSON.parse(read(root, "neus.config.json")).brand).toMatch(/^Forest and cream/);
     init(root, "--brand", "");
     expect(JSON.parse(read(root, "neus.config.json")).brand).toBeNull();
+  });
+
+  it("records the host's source folder, keeping src for a config written before it", () => {
+    const root = project({ devDependencies: { vite: "8" } }, ["resources/js"]);
+    expect(init(root, "--agents", "codex").status).toBe(0);
+    expect(JSON.parse(read(root, "neus.config.json")).paths).toEqual({ source: "resources/js", styles: "resources/js/styles" });
+    expect(existsSync(path.join(root, "resources/js/neus/NeusRoot.tsx"))).toBe(true);
+
+    const older = project({ devDependencies: { vite: "8" } }, ["resources/js"]);
+    writeFileSync(path.join(older, "neus.config.json"), JSON.stringify({ paths: { styles: "styles" } }));
+    init(older, "--agents", "codex");
+    expect(JSON.parse(read(older, "neus.config.json")).paths).toEqual({ source: "src", styles: "styles" });
   });
 });
 

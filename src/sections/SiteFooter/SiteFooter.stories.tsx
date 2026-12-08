@@ -38,12 +38,12 @@ const meta: Meta<SiteFooterStoryArgs> = {
 export const SiteFooter: StoryObj<SiteFooterStoryArgs> = {
   args: {
     designSystem: "neus",
-    brand: "Los Aromos Vet",
+    brand: "Brand",
     columns: [
-      { title: "Clinic", links: [{ label: "Services", href: "#services" }, { label: "Team", href: "#team" }] },
-      { title: "Visit", links: [{ label: "Book a visit", href: "#booking" }, { label: "How to get here", href: "#location" }] },
+      { title: "Company", links: [{ label: "About", href: "#about" }, { label: "Contact", href: "#contact" }] },
+      { title: "Help", links: [{ label: "Questions", href: "#faq" }, { label: "Status", href: "#status" }] },
     ],
-    legal: "Bv. Oroño 1450, Rosario · Mon–Fri 9–20 h, Sat 9–13 h",
+    legal: "© 2026 Brand · Street 123, City",
     className: undefined,
     style: {},
     innerClassName: undefined,

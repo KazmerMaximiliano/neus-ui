@@ -12,9 +12,9 @@ import { SiteFooter } from "neus-ui/sections";
 
 export const Footer = () => (
   <SiteFooter
-    brand="Los Aromos Vet"
-    columns={[{ title: "Clinic", links: [{ label: "Services", href: "#services" }, { label: "Team", href: "#team" }] }]}
-    legal="Bv. Oroño 1450, Rosario · Mon–Fri 9–20 h, Sat 9–13 h"
+    brand="Brand"
+    columns={[{ title: "Company", links: [{ label: "About", href: "#about" }, { label: "Contact", href: "#contact" }] }]}
+    legal="© 2026 Brand · Street 123, City"
   />
 );
 ```

@@ -15,15 +15,15 @@ import "neus-ui/dist/neus-ui.css";
 export const Example = () => {
   return (
     <ThemeProvider designSystem="neus">
-      {/* SAMPLE: replace with the clinic's own photo. */}
-      <MediaPlaceholder label="Vet examining a dog in the consulting room" ratio="4 / 3" />
+      {/* SAMPLE: replace with the client's own photo. */}
+      <MediaPlaceholder label="The subject at work, as the real photo will show it" ratio="4 / 3" />
     </ThemeProvider>
   );
 };
 ```
 
 Use it where a public page needs a real picture the project does not have yet: the hero, the
-team, the place. It keeps the layout and the rhythm of the final page, and its label tells
+people, the place. It keeps the layout and the rhythm of the final page, and its label tells
 whoever supplies the photos what to shoot. Mark each one `SAMPLE:` in the code; never ship stock
 imagery as the final picture, and never replace it with gradients or a fake interface.
 
@@ -31,17 +31,19 @@ To see the page with pictures while it is designed, pass a [Pixabay API key](htt
 in development and a short `query`:
 
 ```tsx
-{/* SAMPLE: replace with the clinic's own photo. */}
+{/* SAMPLE: replace with the client's own photo. */}
 <MediaPlaceholder
-  label="Vet examining a dog in the consulting room"
-  query="vet dog"
+  label="The subject at work, as the real photo will show it"
+  query="person working desk"
   pixabayKey={import.meta.env.DEV ? import.meta.env.VITE_PIXABAY_KEY : undefined}
 />
 ```
 
 Keep the key in `.env.development.local`. `npx neus-ui context` names the variable it finds and
 the expression to pass; for Next.js it is
-`process.env.NODE_ENV === "development" ? process.env.NEXT_PUBLIC_PIXABAY_KEY : undefined`.
+`process.env.NODE_ENV === "development" ? process.env.NEXT_PUBLIC_PIXABAY_KEY : undefined`. It
+warns when the variable's prefix is not one the host exposes to the browser, and when git does
+not ignore the file that holds the key.
 
 ## Behavior and accessibility
 
@@ -53,8 +55,10 @@ every width. It takes the width of its container.
 ### Photo preview
 
 Without `pixabayKey` the component never touches the network. With a key, after hydration it
-asks Pixabay for one photo that matches `query` (or `label` when `query` is omitted), with safe
-search on. The frame's `ratio` picks a horizontal or vertical photo, and its language (`lang`,
+asks Pixabay for the photos that match `query` (or `label` when `query` is omitted), with safe
+search on, and shows the best match that no other frame on the page shows: two frames with
+similar queries preview different photos, and a frame whose matches are all taken keeps its
+placeholder. A photo is free again when its frame unmounts. The frame's `ratio` picks a horizontal or vertical photo, and its language (`lang`,
 or the page's `<html lang>`) is sent when Pixabay supports it. The striped placeholder stays
 while the photo loads, when nothing matches, when the search fails and when the photo does not
 load; once loaded, the photo fades in over the frame (no fade with reduced motion) with
@@ -63,6 +67,12 @@ image, named by `label`, and the credit is hidden from assistive technology.
 
 - Pixabay matches every word, so a sentence often finds nothing. Use two or three words in the
   page's language.
+- `cutout` asks only for pictures with a transparent background (a person, an animal or an
+  object cut out of its photo). Once one loads, the frame's stripes and label give way to the
+  subject alone, whole and standing on the frame's lower edge, so the page can set it over a
+  shape (an arch, a circle, a colored panel) or let it overlap the next block. Cut-outs are
+  fewer: name a real photo of the subject in two to four words (who or what, doing what); a
+  lone word also finds figurines and 3D renders. Until one loads, and without a key, the striped frame holds the place.
 - Answers are cached for 24 hours, as Pixabay's terms require, in memory and in
   `localStorage` (without the key). Identical frames share one request; failures are not
   cached. The API allows 100 requests per minute per key.
@@ -86,6 +96,7 @@ contract. All props are optional and default to undefined unless noted.
 | `ratio` | `string` | `"4 / 3"` | CSS aspect ratio of the frame; also the preview photo's orientation |
 | `query` | `string` | `label` | Words for the preview search, in the page's language |
 | `pixabayKey` | `string` | Omitted | Pixabay API key that turns on the photo preview; development only |
+| `cutout` | `boolean` | `false` | Previews a picture with a transparent background, whole and without the frame |
 | `className` | `string` | Omitted | Additional classes on `.media-placeholder` |
 | `style` | `CSSProperties` | Omitted | Inline styles on `.media-placeholder`, merged after the ratio |
 | `labelClassName` | `string` | Omitted | Additional classes on `.media-placeholder__label` |
@@ -108,7 +119,8 @@ elements. Omitting a hook on a later render removes that override.
 | `.media-placeholder__image` | `img` | `imageClassName` | `imageStyle` | `pixabayKey` given and a photo found |
 | `.media-placeholder__credit` | `span` | `creditClassName` | `creditStyle` | Photo loaded |
 
-State selector: `.media-placeholder__image[data-loaded="true"]`.
+State selectors: `.media-placeholder__image[data-loaded="true"]`; on the frame,
+`.media-placeholder[data-cutout]` and `.media-placeholder[data-loaded]` (a preview has loaded).
 
 Use the [stylesheet](../../src/components/MediaPlaceholder/MediaPlaceholder.styles.css) for the
 exact declarations.
@@ -116,7 +128,7 @@ exact declarations.
 ### Instance styles and classes
 
 ```tsx
-<MediaPlaceholder className="hero-picture" label="The clinic's front door on Bv. Oroño" ratio="3 / 4" />
+<MediaPlaceholder className="hero-picture" label="The front door, seen from the street" ratio="3 / 4" />
 ```
 
 ```css

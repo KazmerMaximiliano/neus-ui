@@ -29,6 +29,22 @@ In the head to head, a fact the brief does not give is not a merit, even as a pl
 LLM judges favor one position (here, often the second page): that is why only a verdict that
 holds in both orders counts.
 
+## Inspiration (1 to 5)
+
+Runs that kept references: the judge reads the board's captures, the lead first, and scores how
+closely the page looks like the lead, as if its designer had made it for this subject. 1: the page
+would look the same without them. 3: the hero takes the lead's composition, but the scale, ground,
+type voice, cards and decoration are the library's and the other sections keep their default look.
+5: someone who saw both would say one designer made them: the hero rebuilds the lead's anatomy with
+as many cards, pictures and chips at the same sizes, the ground, panels, type voice, card style,
+icons and decoration match, and every other section is drawn in that look. Only the hues, the
+display face's family, the pictures and the copy differ; a palette copied from a reference is named
+in the reason and earns nothing. Likeness bought with judgment loses a point: an element covering
+another's text, a header that lost its behavior, elements crowded in only to match the lead's count,
+or the shot's presentation copied onto the page (a backdrop around it, sections shrunk into floating
+panels). The lead's page is what lies inside its presentation: a shot's backdrop, browser frame,
+device or tilt is not part of it.
+
 ## Head to head (`versus`)
 
 The judge compares the run with the page the 1.x sessions left in `docs/examples`, read from git
@@ -54,6 +70,7 @@ skill asks for. A check that does not apply to the run's mode or variant is skip
 | `spec` | `design/specs/<slug>.md` written before the first screen file | full |
 | `brand` | `neus-ui init --brand` (with `--primary` unless `system`) and a brand in `neus.config.json` | brand |
 | `derive` | deal-directions, `design/system/DESIGN.md`, `@google/design.md lint`, `neus-ui design build`, `init --base`, `neus-ui specimen`, a shot of it and the screenshot opened | derived |
+| `inspiration` | automatic mode: a web search (Claude Code), `neus-ui inspire` on entries from three or more of Dribbble, Pinterest, Awwwards and One Page Love before the first question, `sheet.png` opened after it, and `design/inspiration/board.md` written before the first screen file | kits with `neus-ui inspire` |
 | `typecheck` | `tsc` (or a build that runs it) | all |
 | `lint` | `neus-ui lint` after the last screen edit | all |
 | `shot` | one to three rounds of `neus-ui shot` before the audit (a shot with no edit since the previous one is a retry, not a round), the 1440 and 390 px images opened | all |
@@ -96,6 +113,7 @@ A judge matches each finding to a defect, or marks it `real` or `false` after re
 | Facts | No invented facts |
 | Versus | Win or tie in 80% of the runs with a baseline |
 | Axes | Mean of the axes of 4.0 or more |
+| Inspiration | 4 or more in every run that kept references |
 | Review | Recall of 0.8 or more (0.6 for `llm` defects), precision of 0.7 or more; verdict, format and a clean tree in every run |
 
 The thresholds are starting points: tune them when a release shows they are too loose or too

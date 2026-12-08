@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { SOURCE_DIRS } from "./neus.consts.mjs";
 
 export const PACKAGE_ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 
@@ -12,6 +13,9 @@ export const importPath = (fromDir, file) => {
   const relative = toPosix(path.relative(fromDir, file));
   return relative.startsWith(".") ? relative : `./${relative}`;
 };
+
+/** The folder that holds the project's client code; "src" when none of the known ones exists. */
+export const sourceDir = (root) => SOURCE_DIRS.find((dir) => existsSync(path.join(root, dir))) ?? "src";
 
 /** Detects the host framework and how it renders from the project's package.json. */
 export const detectProject = (root) => {

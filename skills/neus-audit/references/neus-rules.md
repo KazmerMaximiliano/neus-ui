@@ -172,8 +172,9 @@ the project wrote.
   Text with `lines` keeps the full text in the DOM.
 - MediaPlaceholder is one `role="img"` named by `label`, with the visible
   label and the photo credit hidden from assistive technology. Its Pixabay
-  preview fetches only in the browser and keeps the placeholder while it
-  loads, when nothing matches and on errors.
+  preview fetches only in the browser, never shows a photo another frame
+  shows, and keeps the placeholder while it loads, when nothing matches and
+  on errors.
 - Spinner with `label` is a polite `role="status"` with that text visually
   hidden; without `label` it is `aria-hidden`. It slows down, never stops,
   under reduced motion. Button and IconButton `loading` already render one
@@ -223,6 +224,9 @@ the project wrote.
   never a literal key or an unguarded variable: the key is visible in the
   browser. A Pixabay preview is not a final picture; its MediaPlaceholder
   stays marked `SAMPLE:`.
+- A shape the page draws behind a `cutout` MediaPlaceholder (an arch, a
+  circle, a panel) is decoration: an empty `aria-hidden` element or a
+  pseudo-element, on tokens, never a second image role.
 
 ## Library limitations (report once, tag `library`)
 

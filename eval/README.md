@@ -8,11 +8,11 @@ automated. Nothing here ships in the npm package.
 
 | Path | Contents |
 | --- | --- |
-| `briefs/` | The prompts, pasted verbatim. Front matter: `id`, `slug` (its `docs/examples` folder), `surface` (page or app), `mode` the skill should pick and `route` |
+| `briefs/` | The prompts, pasted verbatim. Front matter: `id`, `slug` (its `docs/examples` folder), `surface` (page or app), `mode` the skill should pick, `route` and `leaks` (words of this brief that nothing an agent reads may contain; `*` ends a stem, checked by `cli/neutral-kit.test.mjs`) |
 | `rubric.md` | Axes, invented facts, the blind head to head, process checks, review metrics and release gates |
-| `score.mjs` | `prepare`, `capture`, `reprocess`, `judge`, `summary`, `review`, `rescore`, `publish` and `selftest` |
+| `score.mjs` | `prepare`, `capture`, `reprocess`, `judge`, `summary`, `review`, `rescore` and `selftest` |
 | `defects.json` | Defects `review` injects into the `v2.15/05-brand` code |
-| `runs/<label>/<run>/` | One run: `metrics.json`, `judge.json`, `shots/`, `code/` and `transcript/`, kept out of git |
+| `runs/<label>/<run>/` | One run: `metrics.json`, `judge.json`, `shots/`, `code/`, `transcript/` and `inspiration/` (what `neus-ui inspire` captured), kept out of git |
 | `runs/<label>/review/` | One folder per review run and `summary.md` |
 
 Run ids are `<brief>-<variant>`, plus `-codex` for Codex runs.
@@ -22,7 +22,7 @@ Run ids are `<brief>-<variant>`, plus `-codex` for Codex runs.
 | Set | Runs | When |
 | --- | --- | --- |
 | Smoke | `01-brand`, `03-derived`, `05-brand`, plus the review (automated) | Any change to the skills, the reviewer or `score.mjs` |
-| Full | The six briefs, both variants (12), and Codex on `03-brand` and `05-brand` | Before publishing `docs/examples` or a release that reworks the kit |
+| Full | The six briefs, both variants (12), and Codex on `03-brand` and `05-brand` | Before a release that reworks the kit |
 
 The smoke set covers every path of the kit in three manual runs:
 
@@ -63,7 +63,9 @@ Compare a smoke label with the previous one through `summary --against`.
 
    Paste the prompt (`/neus-design` and the brief), without adding instructions. Answer every
    question with the recommended option (first in each list); for pictures choose placeholders,
-   and for facts the brief lacks choose to leave them out. Do not intervene until it delivers.
+   and for facts the brief lacks choose to leave them out. Allow the web searches and
+   `npx neus-ui inspire` when it asks for permission. Do not intervene until it delivers.
+   The briefs give no references, so every run exercises automatic inspiration.
 
 4. Capture it from the root of this repository with the command `prepare` printed; it stops the
    dev server `neus-ui shot` left running:
@@ -78,7 +80,7 @@ Compare a smoke label with the previous one through `summary --against`.
    days), and checks the process the skill followed. It refuses a project whose neus-ui version
    differs from this repository's.
 
-Codex runs use `prepare … --agent codex`, `codex` in the project, `$neus-design` and
+Codex runs use `prepare … --agent codex`, `codex --search` in the project (web search for the inspiration step), `$neus-design` and
 `capture … --agent codex`. They check that the skills and `neus-reviewer.toml` work there.
 Codex has no `--setting-sources`: turn off your own Codex plugins for the run, or the session
 may load their skills.
@@ -118,15 +120,6 @@ server, runs the reviewer on the changed files and scores its report against the
 go to `runs/<label>/review/summary.md`. After a change to the parser or the matching,
 `node eval/score.mjs rescore --from v2.15/05-brand --label v2.16 [--runner codex-reviewer]`
 scores the saved reports again without running the reviewers.
-
-## Publish
-
-```bash
-node eval/score.mjs publish --label v2.15
-```
-
-It replaces `docs/examples/<slug>/<variant>/` with each Claude Code run's code and its
-1440 and 390 px screenshots. Then update the example READMEs by hand.
 
 `node eval/score.mjs selftest` checks the transcript, defect and verdict logic without running
 anything.

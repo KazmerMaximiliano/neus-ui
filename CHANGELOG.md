@@ -8,6 +8,106 @@ breaking change.
 
 ## [Unreleased]
 
+### Added
+
+- neus-design and `neus-ui init` work in any web host that renders React, not only the ones
+  init recognizes. The skill maps an unknown host to client-only, server, Server Components or
+  islands rendering by how it renders. `init` writes client-only hosts' files in the folder of
+  their client code (`paths.source`, `--source <dir>`; Laravel's `resources/js` is found on its
+  own), writes the Astro layout only for Astro, and points an unknown host at the file that
+  renders `<html>`. `neus-ui context` names the Pixabay variable by the host's bundler
+  (Rsbuild included) and, for a host it does not know, asks for the host's own prefix. A key
+  under a prefix the host does not expose (`VITE_` in Next.js) is reported to be renamed
+  instead of turning previews on, `git check-ignore` decides whether context warns that the
+  key's file is not ignored, and the skill appends the key's line to an existing env file
+  instead of rewriting it.
+- `npx neus-ui inspire <url|file>...` captures design references into `.neus/inspiration/`:
+  the pictures of a Dribbble, Pinterest, One Page Love or Contra entry, the live site an
+  Awwwards entry links to, the whole of any other page or `.html` export at 1440 px (scrolled
+  first so lazy content loads) with the faces, colors and button its browser computed, or a
+  local image. Captures taller than three screens are cut into parts, and `--shuffle` numbers
+  them in a random order. It prints each capture's
+  dominant colors, writes `sheet.png`, a numbered contact sheet, and reports pages behind a bot
+  check or a login as blocked.
+- neus-design gathers inspiration before the brand and the brief whenever they are open. It
+  finds two or three entries per gallery, plus two or three live sites of the best-known
+  products or events of the field (never a direct competitor as the lead), with the agent's
+  web search and keeps the final two
+  or three (automatic), captures the images or URLs the user gives (manual), or follows a
+  design the user asks to replicate as the spec, with no brand question (exact). Automatic
+  queries come from three angles (what the subject is in its field, the same kind of page in
+  any field, its tone in another field), and a round whose best candidate does not clear the
+  lead's bar (finished, current work that shows enough of a page and fits the subject) is
+  followed by another, up to three. A viability
+  screen rejects concept art that cannot ship: no grid, an interface laid over a bespoke
+  illustration, pictures nobody can source, a widget of every kind, an unclear device or
+  generated-look tells. The lead reference is the visual target and the page reads as its
+  sibling: its hero anatomy (container, picture treatment, overlapping elements, secondary
+  row) with as many cards and pictures, its sizes measured at 1440 px, its ground, surfaces,
+  type voice, card style, icons and decoration, carried into the sections it never showed.
+  The other references only arrange the sections the lead does not show. Only the brand's
+  hues (a new identity that never copies a reference's palette, with at least one direction
+  from the subject's strongest color cue), the display face's
+  family, the pictures and the copy differ. Every section is sketched in
+  `design/inspiration/board.md` and built from neus primitives or a reshaped neus section,
+  never left in its default look, and every render is compared with the lead side by side
+  until nothing else differs. The skill reads each reference's page apart from its
+  presentation (a shot's backdrop, a browser frame, a device mockup, a tilted collage of
+  screens), chooses the lead by scoring every candidate rather than by its order, and keeps
+  design judgment as the gate: no element covering another's
+  text, the cards of a list on one grid with their parts lined up (a lead's staircase or zig-zag
+  gives the cards its look, not its placement), components keeping their behavior, no element added only to
+  match the lead's count. The skill's examples are generic and never match an evaluation
+  brief, which a test checks. The
+  questions describe what the page takes without naming
+  references the user has not seen. `neus-reviewer` checks the render against the lead, and
+  an exact build against its reference.
+- The design questions offer a Pixabay key when a public page has none: neus-design writes it
+  to `.env.development.local` with the framework's variable, which `npx neus-ui context --for
+  page` names.
+- `npx neus-ui shot` reports blocks laid over the top third of a picture, where a card would
+  hide a face or a head, measured in the picture's painted area; text another block is painted
+  over, measured after each scroll so pictures that load on the way do not move it; cards side
+  by side whose titles start at different depths; cards of one list off its grid (a staircase,
+  a zig-zag, a centered last row); and MediaPlaceholders that previewed nothing though the project has a Pixabay key. With
+  a key it waits for the previews, and it keeps the page's storage in
+  `.neus/browser-state.json` so previews stay cached and identical between rounds.
+- `npx neus-ui shot --compare <image>` writes `<route>-compare.png`: a reference on the left
+  and the top of the widest shot on the right, cut to the reference's proportions. `--frame
+  x,y,width,height` crops the reference to the page inside a gallery shot's presentation.
+- The design questions ask for an icon set when the project has none: `@fluentui/react-icons`
+  (recommended), `@phosphor-icons/react`, `lucide-react` or `@tabler/icons-react`. `npx neus-ui
+  context` names the one the project depends on; every icon and the placeholder brand mark come
+  from it.
+- `MediaPlaceholder` `cutout`: previews a picture with a transparent background whole and
+  without the frame, so a page can set a subject over a shape or let it break out of one.
+- `Hero` `children`: content after the note in the text column, such as a row of figures or
+  avatars beside a reviews link.
+
+### Changed
+
+- `MediaPlaceholder` never previews one photo in two frames: each takes the best match no other
+  frame shows, from the ten Pixabay returns, and a frame whose matches are all taken keeps its
+  placeholder.
+- `IconButton` `icon` and Sidebar item `icon` take an icon component from any set
+  (`IconButtonIcon` is any component that accepts a class, a style and `aria-hidden`), not only
+  lucide-react's. `neus-ui lint`'s emoji finding points to the project's icon set.
+- `neus-ui context` names any icon package the project already has (react-icons, Heroicons,
+  Material icons, Font Awesome, Iconify and more), so neus-design never installs a second set,
+  and asks for one only when the code has no icon components of its own either.
+- neus-design writes every question and option in the user's language, the ones it describes
+  (leave the facts out, keep the system, preview with Pixabay) included. In plan mode it writes
+  nothing but the plan: the questions that need no captures, the spec's sections and the files
+  to change, then captures and builds once the user approves. It stops the dev server
+  `neus-ui shot` started when it delivers and gives the dev command and the route instead.
+
+### Fixed
+
+- `Grid` and `Stack` rendered as lists reset their margin and padding without specificity, so a
+  page class that moves the list (a negative margin to overlap a picture) takes effect.
+
+## [2.16.0] - Unreleased
+
 ### Changed
 
 - neus-design writes the page in the project's `language` and no longer asks about it. In

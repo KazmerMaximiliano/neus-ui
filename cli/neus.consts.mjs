@@ -9,7 +9,20 @@ export const BLOCK_END = "<!-- neus-ui:end -->";
 export const SCHEME_STORAGE_KEY = "neus-color-scheme";
 // Env files a dev server reads; a Pixabay key in one turns on MediaPlaceholder photo previews.
 export const ENV_FILES = [".env", ".env.local", ".env.development", ".env.development.local"];
-export const PIXABAY_KEY_PATTERN = /^\s*(?:export\s+)?((?:VITE_|PUBLIC_|NEXT_PUBLIC_)PIXABAY_KEY)\s*=\s*["']?[^\s"'#]/m;
+export const PIXABAY_KEY_PATTERN = /^\s*(?:export\s+)?([A-Z][A-Z0-9_]*_PIXABAY_KEY)\s*=\s*["']?[^\s"'#]/m;
+// The variable a host exposes to the browser, by framework or by the bundler in its dependencies.
+export const PIXABAY_KEY_VARIABLES = {
+  next: "NEXT_PUBLIC_PIXABAY_KEY", astro: "PUBLIC_PIXABAY_KEY", "@rsbuild/core": "PUBLIC_PIXABAY_KEY", vite: "VITE_PIXABAY_KEY",
+};
+export const PIXABAY_KEY_FILE = ".env.development.local";
+/** Icon sets the design skill offers, recommended first; the project's dependency records the choice. */
+export const ICON_LIBRARIES = ["@fluentui/react-icons", "@phosphor-icons/react", "lucide-react", "@tabler/icons-react"];
+/** Icon packages already in a project: a name with "icon" or "icons" as a word, plus the known sets that have none. */
+export const ICON_PACKAGE_PATTERN = /(^|[-/@])icons?($|[-/])/;
+export const ICON_PACKAGES = [
+  "lucide-react", "@heroicons/react", "@iconify/react", "@fortawesome/react-fontawesome", "iconoir-react", "react-feather",
+  "@remixicon/react", "@hugeicons/react", "@mdi/react", "@primer/octicons-react",
+];
 // How each variable reaches the browser in development only, so production builds never carry it.
 export const PIXABAY_KEY_EXPRESSIONS = {
   VITE_PIXABAY_KEY: "import.meta.env.DEV ? import.meta.env.VITE_PIXABAY_KEY : undefined",
@@ -36,10 +49,13 @@ export const COMMANDS = {
   lint: { module: "./lint.mjs", summary: "Check UI code against the neus contract and measure component coverage" },
   design: { module: "./design.mjs", summary: "Compile the derived system (None mode) into neus.system.css" },
   specimen: { module: "./specimen.mjs", summary: "Write a page that shows every token and component of the active system" },
+  inspire: { module: "./inspire.mjs", summary: "Capture design references with their colors and faces into a contact sheet" },
 };
 
 // neus-ui design build: the compiled derived system and the root files that should import it.
 export const SYSTEM_CSS_FILE = "neus.system.css";
+// Folders that hold a host's client code, first match wins: most hosts, Laravel, Rails (vite_ruby, jsbundling).
+export const SOURCE_DIRS = ["src", "resources/js", "app/frontend", "app/javascript"];
 export const SYSTEM_CSS_ENTRIES = ["src/main.tsx", "src/main.jsx", "app/layout.tsx", "src/app/layout.tsx", "pages/_app.tsx",
   "src/pages/_app.tsx", "app/root.tsx", "src/routes/__root.tsx", "src/layouts/NeusLayout.astro"];
 
@@ -49,7 +65,14 @@ export const SHOT_WIDTHS = "1440,390";
 export const SHOT_TIMEOUT_S = "60";
 export const SHOT_VIEWPORT = { phoneMaxWidth: 480, phoneHeight: 844, height: 900 };
 // formRowSlackPx: fields in one FormTemplate row may differ by less than a one-line hint.
-export const SHOT_LIMITS = { bodyFontPx: 16, solidCtasPerViewport: 1, formRowSlackPx: 20 };
+// Pictures smaller than pictureMinPx are icons or avatars; a block over coverSharePct of a picture's top third
+// (where faces and heads usually are) is reported.
+// MediaPlaceholder previews search after hydration, often after the network went quiet: with a Pixabay key, a
+// shot waits until no frame has gained or loaded a photo for settleMs, at most timeoutMs.
+export const SHOT_PREVIEW_WAIT = { settleMs: 1500, timeoutMs: 15_000 };
+/** Column width of each side of the reference comparison sheet. */
+export const SHOT_COMPARE_PX = 720;
+export const SHOT_LIMITS = { bodyFontPx: 16, solidCtasPerViewport: 1, formRowSlackPx: 20, alignSlackPx: 4, cardMinPx: 96, pictureMinPx: 160, coverSharePct: 5 };
 // Dev servers print their URL; these ports are probed only when the log shows none.
 export const FRAMEWORK_PORTS = { next: 3000, astro: 4321, "tanstack-start": 3000, "react-router": 5173, vite: 5173 };
 export const PORT_FALLBACK_AFTER_MS = 10_000;
@@ -65,6 +88,37 @@ export const BROWSER_PATHS = {
 export const SYSTEM_FONT_FAMILIES = ["serif", "sans-serif", "monospace", "cursive", "fantasy", "system-ui", "ui-sans-serif",
   "ui-serif", "ui-monospace", "ui-rounded", "-apple-system", "BlinkMacSystemFont", "emoji", "math", "fangsong",
   "SF Pro Display", "SF Pro Text", "Segoe UI"];
+
+// neus-ui inspire: design references captured into .neus/inspiration/ for the agent to read and choose from.
+// Galleries show a design as a picture on the page; any other page (a live site, an export) is screenshot and its styles read.
+export const INSPIRATION_GALLERY_HOST = /(^|\.)(dribbble\.com|pinterest\.[a-z.]+|awwwards\.com|onepagelove\.com|behance\.net|contra\.com)$/i;
+export const INSPIRATION_VIEWPORT = { width: 1440, height: 900 };
+// Smallest side of a gallery's picture: anything smaller is an avatar, a logo or an icon.
+export const INSPIRATION_MIN_IMAGE_PX = 300;
+// A gallery entry's own pictures are shown wide; thumbnails of other work are narrower than this share of the viewport.
+export const INSPIRATION_MIN_SHOWN_SHARE = 0.4;
+export const INSPIRATION_MAX_PICTURES = 4;
+// Whole pages are captured to this many screens; a capture taller than one part (width × ratio, three
+// screens at 1440 px) is cut into equal parts an image reader can still read.
+export const INSPIRATION_MAX_SCREENS = 12;
+export const INSPIRATION_PART_RATIO = 1.875;
+// Pause per screen while scrolling a page down, so lazy pictures and reveal animations load.
+export const INSPIRATION_SCROLL_WAIT_MS = 150;
+export const INSPIRATION_TIMEOUT_MS = 30_000;
+// Galleries keep connections open; the capture waits this long for the network to settle, then goes on.
+export const INSPIRATION_IDLE_MS = 5_000;
+// Colors are counted on a copy whose longer side has this many pixels; buckets nearer than the distance merge.
+export const INSPIRATION_SAMPLE_PX = 128;
+export const INSPIRATION_COLOR_COUNT = 6;
+export const INSPIRATION_COLOR_MERGE = 40;
+export const INSPIRATION_IMAGE_TYPES = {
+  ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".gif": "image/gif", ".avif": "image/avif",
+};
+// Bot challenges and login walls: reported as blocked instead of captured.
+export const INSPIRATION_BLOCKED = {
+  title: /attention required|just a moment|access denied|are you a robot|captcha/i,
+  path: /\/(log-?in|sign-?in|auth|sso)(\/|$)/i,
+};
 
 // neus-ui lint: what it reads by default and which raw elements a neus component replaces.
 export const LINT_PATHS = ["src", "app", "pages", "components"];

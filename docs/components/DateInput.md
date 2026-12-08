@@ -14,7 +14,7 @@ import "neus-ui/dist/neus-ui.css";
 export const Example = () => {
   return (
     <ThemeProvider designSystem="neus">
-      <DateInput name="appointment" label="Appointment" defaultValue={new Date(2026, 9, 16)} />
+      <DateInput name="start" label="Start date" defaultValue={new Date(2026, 9, 16)} />
     </ThemeProvider>
   );
 };
@@ -133,7 +133,7 @@ internals retain their own customization APIs.
 Use these props in the usage example above (keep its imports and local state):
 
 ```tsx
-<DateInput labelClassName="example-date-input" labelStyle={{ outlineOffset: 4 }} name="appointment" label="Appointment" defaultValue={new Date(2026, 9, 16)} />
+<DateInput labelClassName="example-date-input" labelStyle={{ outlineOffset: 4 }} name="start" label="Start date" defaultValue={new Date(2026, 9, 16)} />
 ```
 
 ```css

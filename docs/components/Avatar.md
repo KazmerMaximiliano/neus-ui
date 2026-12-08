@@ -71,11 +71,11 @@ State/variant selectors: `.avatar[data-size]`, `.avatar[data-shape]`. Use the
 ### Instance styles and classes
 
 ```tsx
-<Avatar className="speaker-avatar" name="Valeria Ocampo" size="large" />
+<Avatar className="profile-avatar" name="Valeria Ocampo" size="large" />
 ```
 
 ```css
-.speaker-avatar {
+.profile-avatar {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }

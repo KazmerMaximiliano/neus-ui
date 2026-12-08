@@ -3,7 +3,7 @@ import type { DesignSystemId } from "../../design-systems";
 import type { PixabayPhoto } from "../../services/pixabay";
 
 export type MediaPlaceholderProps = Omit<ComponentPropsWithRef<"div">, "children"> & {
-  /** What the real picture will show, for example "Vet examining a dog in the consulting room". */
+  /** What the real picture will show, for example "The subject at work, as the real photo will show it". */
   readonly label: string;
   /** CSS aspect ratio of the frame. */
   readonly ratio?: string;
@@ -17,6 +17,11 @@ export type MediaPlaceholderProps = Omit<ComponentPropsWithRef<"div">, "children
    * visible in the browser: pass it in development only.
    */
   readonly pixabayKey?: string;
+  /**
+   * Previews a picture with a transparent background (a person, animal or object cut out of its
+   * photo) whole and without the frame, so the page can set it over a shape or let it overlap.
+   */
+  readonly cutout?: boolean;
   readonly labelClassName?: string;
   readonly labelStyle?: CSSProperties;
   readonly imageClassName?: string;

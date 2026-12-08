@@ -1,11 +1,4 @@
-import type { LucideProps } from "lucide-react";
-import type {
-  ComponentPropsWithRef,
-  CSSProperties,
-  ForwardRefExoticComponent,
-  MouseEvent,
-  RefAttributes,
-} from "react";
+import type { ComponentPropsWithRef, ComponentType, CSSProperties, MouseEvent } from "react";
 import type { DesignSystemId } from "../../design-systems";
 
 type IconButtonType = "button" | "submit" | "reset";
@@ -13,9 +6,15 @@ type IconButtonVariant = "outlined" | "text" | "solid";
 export type IconButtonColor = "primary" | "success" | "error" | "info";
 type IconButtonSize = "small" | "medium" | "large";
 
-export type IconButtonIcon = ForwardRefExoticComponent<
-  Omit<LucideProps, "ref"> & RefAttributes<SVGSVGElement>
->;
+/**
+ * An icon component from any set (lucide-react, @fluentui/react-icons, @phosphor-icons/react,
+ * @tabler/icons-react). It receives a class, a style and aria-hidden; CSS sets its size.
+ */
+export type IconButtonIcon = ComponentType<{
+  readonly className?: string;
+  readonly style?: CSSProperties;
+  readonly "aria-hidden"?: boolean | "true" | "false";
+}>;
 
 type IconButtonOwnProps = {
   readonly className?: string;

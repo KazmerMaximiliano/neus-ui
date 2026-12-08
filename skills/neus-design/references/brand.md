@@ -14,11 +14,33 @@ records it:
 
 ## Build two or three directions
 
-Start from the subject inventory (taste.md, step 1): the place, the materials,
-the audience, the era, what the category usually looks like. Each direction
-must fit this subject and not its nearest competitor. Avoid the category's
-reflex (blue for health and finance, purple gradients for AI, black and neon
-for developer tools) unless the inventory gives a reason for it.
+A brand is a new identity in its hues: it differs from what already exists,
+the references included. Build it from the subject inventory (taste.md, step
+1): the place, the materials, the audience, the era, what the category
+usually looks like. With an inspiration board (`design/inspiration/board.md`,
+built in Phase 1 by [inspiration.md](inspiration.md)), the lead's look
+decides everything but the hues and the face's family, so every direction
+keeps its Look line:
+
+- **Color roles**: as many accents as the lead, on the same elements (a
+  headline in an accent stays in an accent, a second hue on the action stays
+  a second hue), with the brand's own hues.
+- **Ground and panels** as pale or as strong as the lead's page (inside its
+  frame, never the shot's backdrop): a pastel gradient stays a pastel
+  gradient of two tints of the new hues, a saturated panel stays saturated.
+- **Display face** of the lead's class, weight and case (a light geometric
+  sans stays a light geometric sans) in another family.
+
+No direction copies a reference's palette: its action color on its ground,
+as `neus-ui inspire` measured them. A hue family the reference shares with
+this subject stays open in another shade, on another ground or in another
+role. Each direction must fit this subject and not its nearest competitor.
+Avoid the category's reflex (blue for health and finance, purple gradients
+for AI, black and neon for developer tools) unless the inventory gives a
+reason for it. At least one direction starts from the subject's strongest
+color cue: the color of its name, its place or its materials (a shop named
+after a fruit, a stone or a flower), even when the category often uses it;
+the cue is that reason.
 
 Each direction states:
 
@@ -27,7 +49,9 @@ Each direction states:
   color that also reads as a fill on the ground in dark mode (no near-black,
   no pastel).
 - **Ground and ink**, light and dark: cool white, warm off-white, cream or
-  paper, or the system's own.
+  paper, or the system's own. A gradient ground the lead has is drawn by the
+  page from these tokens and the action color (`color-mix()`), not stored
+  here.
 - **Display face**: an open-license family (Google Fonts or Fontsource), or the
   system's. The body face stays the system's unless the direction needs
   another.
@@ -37,9 +61,16 @@ Each direction states:
 type pairings (`typePairings`). Use them as a vocabulary: start from the entry
 closest to the subject and adjust it. Never deal one at random.
 
-Make the directions differ from each other in hue family, ground and display
-face, so the choice means something. Recommend the most specific one. Always
-add "Keep <system> as it is" as the last option.
+Make the directions differ from each other in hue family, ground tint and
+display family, so the choice means something; with a board they share the
+lead's color roles, ground treatment and face class. Recommend the direction
+that best carries the lead's look with this subject's material. Always add
+keeping <system> as it is as the last option, named with the system's name
+and written, like every option, in the user's language.
+
+In exact mode (inspiration.md) there is one direction and no question: the
+reference's measured action color, ground, ink, faces and button case,
+applied as below and recorded with the reference it came from.
 
 ## Apply the chosen direction
 
@@ -49,8 +80,8 @@ add "Keep <system> as it is" as the last option.
    npx neus-ui init --yes --primary <#hex> --brand "<Name>: <action color, ground, display face>"
    ```
 
-   With "Keep <system> as it is": `npx neus-ui init --yes --brand system`.
-   `neus-ui init` rewrites the palette file (`src/neus/neus.theme.ts` or
+   When the user keeps the system: `npx neus-ui init --yes --brand system`.
+   `neus-ui init` rewrites the palette file (`<source>/neus/neus.theme.ts` or
    `<styles>/neus.theme.css`); never write palette variables yourself.
 2. Write the ground, ink, faces and button case in `<styles>/neus.overrides.css`.
    Use the selectors below, without `:root`, so the brand also reaches local
@@ -67,26 +98,26 @@ add "Keep <system> as it is" as the last option.
    | `--button-label-transform`, `--button-label-spacing` | `none` and `0` for natural-case labels |
 
    ```css
-   /* Brand: Forest and cream (neus.config.json). */
+   /* Brand: <Name> (neus.config.json). Every <…> is the chosen direction's value. */
    [data-design-system="neus"] {
-     --color-surface: #fbf7ef;
-     --color-surface-secondary: #f2eadb;
-     --color-text-primary: #2a241c;
-     --color-text-secondary: #5c5346;
-     --color-border-subtle: #e4dacb;
-     --color-border-input: #d3c6b1;
-     --font-display: "Fraunces", "Manrope", serif;
+     --color-surface: <ground>;
+     --color-surface-secondary: <raised ground>;
+     --color-text-primary: <ink>;
+     --color-text-secondary: <supporting ink>;
+     --color-border-subtle: <divider>;
+     --color-border-input: <field border>;
+     --font-display: "<Display family>", "Manrope", <sans-serif | serif>;
      --button-label-transform: none;
      --button-label-spacing: 0;
    }
 
    [data-design-system="neus"][data-color-scheme="dark"] {
-     --color-surface: #1b1a16;
-     --color-surface-secondary: #25231e;
-     --color-text-primary: #efe9dd;
-     --color-text-secondary: #b8ae9d;
-     --color-border-subtle: #3a362e;
-     --color-border-input: #4a453b;
+     --color-surface: <dark ground>;
+     --color-surface-secondary: <dark raised ground>;
+     --color-text-primary: <dark ink>;
+     --color-text-secondary: <dark supporting ink>;
+     --color-border-subtle: <dark divider>;
+     --color-border-input: <dark field border>;
    }
    ```
 

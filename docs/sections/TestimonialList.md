@@ -12,7 +12,7 @@ import { Avatar } from "neus-ui";
 import { Testimonial, TestimonialList } from "neus-ui/sections";
 
 // SAMPLE: example reviews; replace with real ones.
-const REVIEWS = [{ quote: "They saw us on a Saturday without an appointment.", name: "Graciela P.", role: "Bruno, labrador" }];
+const REVIEWS = [{ quote: "It did what it promised, and quickly.", name: "Alex P.", role: "Customer since 2024" }];
 
 export const Reviews = () => (
   <TestimonialList variant="card">

@@ -8,14 +8,14 @@ The features or services of a public page, as plain blocks, rows or cards.
 ## Usage
 
 ```tsx
-import { Scissors, Stethoscope, Syringe } from "lucide-react";
+import { Clock, Layers, ShieldCheck } from "lucide-react";
 import { FeatureItem, FeatureList } from "neus-ui/sections";
 
-export const Services = () => (
+export const Features = () => (
   <FeatureList variant="cards">
-    <FeatureItem icon={<Stethoscope />} title="Check-ups">Routine check-ups, and a visit when something is wrong.</FeatureItem>
-    <FeatureItem icon={<Syringe />} title="Vaccination">A vaccine plan that keeps the record up to date.</FeatureItem>
-    <FeatureItem icon={<Scissors />} title="Grooming">Bath and haircut by appointment.</FeatureItem>
+    <FeatureItem icon={<Clock />} title="Quick to start">Ready in minutes, with nothing to install.</FeatureItem>
+    <FeatureItem icon={<ShieldCheck />} title="Safe by default">Every change is saved and can be undone.</FeatureItem>
+    <FeatureItem icon={<Layers />} title="Grows with you">Add people and projects as you need them.</FeatureItem>
   </FeatureList>
 );
 ```

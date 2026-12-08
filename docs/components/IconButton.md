@@ -31,8 +31,10 @@ container, not its individual dots.
 
 ## Props
 
-The example imports Settings directly from lucide-react. Add lucide-react to the consuming
-application's dependencies when using that import; the icon is not exported by neus-ui.
+The example imports Settings directly from lucide-react. Any icon set works the same way
+(`@fluentui/react-icons`, `@phosphor-icons/react`, `@tabler/icons-react`): the icon receives
+a class, a style and `aria-hidden`, and the button's CSS sets its size. Add the set to the
+consuming application's dependencies; neus-ui exports no icons.
 
 See [the type source](../../src/components/IconButton/IconButton.types.ts) and
 [implementation](../../src/components/IconButton/IconButton.tsx) for the exact contract. All
@@ -44,7 +46,7 @@ retain their nullable default.
 | `className` | `string` | Omitted | Additional classes on `.icon-button` |
 | `iconClassName` | `string` | Omitted | Additional classes on `.icon-button-icon` |
 | `loaderClassName` | `string` | Omitted | Additional classes on `.icon-button-loader` |
-| `icon` | `IconButtonIcon` | Required | The lucide icon component rendered inside the button |
+| `icon` | `IconButtonIcon` | Required | The icon component rendered inside the button, from any set |
 | `label` | `string` | Required | Accessible name announced for the icon-only action |
 | `type` | `IconButtonType` | `"button"` | The HTML button type |
 | `variant` | `IconButtonVariant` | `"solid"` | The visual style variant of the button |

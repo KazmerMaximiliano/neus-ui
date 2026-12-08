@@ -4,6 +4,7 @@ slug: social-dashboard
 surface: app
 mode: quick
 route: /
+leaks: social media manager, impressions, click-through, follower growth
 ---
 
 Create an analytics dashboard for a social media manager.

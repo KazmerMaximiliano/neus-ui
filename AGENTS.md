@@ -79,7 +79,7 @@ neus-ui/
 │   ├── index.ts                 [FILE] Library entry point (`neus-ui`)
 │   ├── sections.ts              [FILE] Sections entry (`neus-ui/sections`)
 │   └── theme.ts                 [FILE] Server-safe entry (`neus-ui/theme`), no React or CSS
-├── cli/                         [DIRECTORY] `neus-ui` CLI (init, shot, context, docs, lint, design, specimen) and the project templates it writes
+├── cli/                         [DIRECTORY] `neus-ui` CLI (init, inspire, shot, context, docs, lint, design, specimen) and the project templates it writes
 ├── skills/                      [DIRECTORY] neus-design and neus-audit Agent Skills installed by `neus-ui init`
 ├── agents/                      [DIRECTORY] neus-reviewer subagent for Claude Code (.md) and Codex (.toml)
 ├── .storybook/                  [DIRECTORY] Storybook configuration
@@ -800,7 +800,7 @@ For agents needing additional information:
 | Installation and onboarding                           | [Getting started](./docs/getting-started/README.md)                                                  |
 | Components and public sections                        | [Component catalog](./docs/components/README.md); individual docs/components/ComponentName.md guides |
 | Public page sections (`neus-ui/sections`)             | [Sections](./docs/sections/README.md)                                                                |
-| Briefs for the design skill and the pages it produced | [Examples](./docs/examples/README.md)                                                                |
+| The design skill beside Claude Design on two briefs   | [Examples](./docs/examples/README.md)                                                                |
 | Evaluating the AI design kit (not shipped)            | [Design evaluation](./eval/README.md)                                                                |
 | Application and form layouts                          | [Templates](./docs/templates/README.md)                                                              |
 | Provider, scopes and runtime colors                   | [ThemeProvider](./docs/design/theme-provider.md)                                                     |

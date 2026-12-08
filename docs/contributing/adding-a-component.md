@@ -229,7 +229,7 @@ uvx --from skills-ref agentskills validate skills/neus-audit
 
 Then try it the way a consumer would: run `pnpm build && pnpm pack`, install the tarball in
 a fresh Vite project and run `npx neus-ui init`. Ask `/neus-design` for a screen that needs the
-component, for example the energy calculator in the [examples](../examples/README.md).
+component, for example the energy calculator brief in [`eval/briefs/`](../../eval/briefs/).
 Check that the agent picks the Slider instead of writing `<input type="range">`, that
 `npx neus-ui lint` reports no P0, and that `npx neus-ui shot /` shows it correctly at 1440 and
 390 px.

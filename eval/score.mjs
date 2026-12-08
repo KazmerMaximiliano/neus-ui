@@ -19,7 +19,7 @@ const VERSION = readJson(path.join(REPO, "package.json")).version;
 // docs/examples as the 1.x sessions left them: the blind pairwise baseline.
 const BASELINE = "v2.15.0";
 const AXES = ["hierarchy", "composition", "fidelity", "substance", "responsive", "polish"];
-// Project files that hold what the session wrote, copied for re-scoring and publishing.
+// Project files that hold what the session wrote, copied for re-scoring.
 const CODE = ["src", "app", "pages", "design", "index.html", "neus.config.json"];
 const TILE_HEIGHT = { 1440: 1440, 390: 1560 };
 const VARIANTS = ["brand", "derived"];
@@ -240,7 +240,7 @@ const statedMode = (events) => {
   return null;
 };
 
-export const processChecks = (events, { brief, variant, agent = "claude", used = [], brand = null, language = LANGUAGE }) => {
+export const processChecks = (events, { brief, variant, agent = "claude", used = [], brand = null, language = LANGUAGE, inspire = false }) => {
   const indexed = events.map((event, index) => ({ ...event, index }));
   const bash = (pattern) => indexed.filter((event) => event.kind === "bash" && pattern.test(event.cmd));
   const reads = (pattern) => indexed.filter((event) => event.kind === "read" && pattern.test(event.file));
@@ -276,7 +276,7 @@ export const processChecks = (events, { brief, variant, agent = "claude", used =
   const first = asks[0];
   const shapeOk = agent !== "claude" || (first && first.questions.length >= (full ? 2 : 1) && first.questions.length <= 4 &&
     first.questions.every(({ options = [] }) => options.length >= 2 && options.length <= 4));
-  const recommendedFirst = agent === "claude" ? asks.every(({ questions }) => questions.every(({ options = [] }) => /recommend/i.test(options[0]?.label ?? ""))) : null;
+  const recommendedFirst = agent === "claude" ? asks.every(({ questions }) => questions.every(({ options = [] }) => /recomm?[ae]nd/i.test(options[0]?.label ?? ""))) : null;
   const answeredRecommended = agent === "claude" ? asks.every(({ questions, answers }) =>
     questions.every(({ question, options = [] }) => answers?.[question] === options[0]?.label)) : null;
 
@@ -304,6 +304,23 @@ export const processChecks = (events, { brief, variant, agent = "claude", used =
     "specimen read": Boolean(specimenShot) && reads(/\.png$/).some(({ index }) => index > specimenShot.index),
   };
   const missingSteps = Object.keys(deriveSteps).filter((step) => !deriveSteps[step]);
+  // Inspiration, automatic mode (the briefs give no references): galleries searched and captured and the
+  // contact sheet opened before the first question, the board written before the first screen file.
+  const inspires = bash(/neus-ui inspire\b/);
+  const inspireAt = inspires[0]?.index ?? -1;
+  const galleries = [...new Set(inspires.flatMap(({ cmd }) =>
+    [...cmd.matchAll(/https?:\/\/(?:[\w-]+\.)*(dribbble|pinterest|awwwards|onepagelove|contra)\.[a-z.]+\//gi)].map(([, host]) => host.toLowerCase())))];
+  const searches = indexed.filter((event) => event.kind === "tool" && event.name === "WebSearch" && (inspireAt === -1 || event.index < inspireAt)).length;
+  const boardAt = indexed.find((event) => event.kind === "write" && /design\/inspiration\/board\.md$/.test(event.file))?.index ?? -1;
+  const inspirationSteps = {
+    // Codex logs no web search the transcript parser can read.
+    search: agent !== "claude" || searches > 0,
+    "3+ galleries": galleries.length >= 3,
+    "before the questions": inspireAt !== -1 && (!first || inspireAt < first.index),
+    "sheet opened": inspireAt !== -1 && reads(/inspiration\/sheet\.png$/).some(({ index }) => index > inspireAt),
+    board: boardAt !== -1 && boardAt < screenStart,
+  };
+  const missingInspiration = Object.keys(inspirationSteps).filter((step) => !inspirationSteps[step]);
   const brandInit = bash(/neus-ui init\b[^\n]*--brand\b/);
   // The project's language is part of the contract: never asked, never switched.
   const languageAsked = asks.some(({ questions }) => questions.some((question) =>
@@ -327,6 +344,11 @@ export const processChecks = (events, { brief, variant, agent = "claude", used =
       ? check(brandInit.length > 0 && Boolean(brand) && (brand === "system" || brandInit.some(({ cmd }) => /--primary\b/.test(cmd))), brand ?? "brand is null")
       : check(null),
     derive: variant === "derived" ? check(missingSteps.length === 0, missingSteps.length ? `missing ${missingSteps.join(", ")}` : "") : check(null),
+    // Kits before neus-ui inspire had no inspiration step.
+    inspiration: inspire
+      ? check(missingInspiration.length === 0, `${searches} search(es), galleries: ${galleries.join(", ") || "none"}` +
+        (missingInspiration.length ? `, missing ${missingInspiration.join(", ")}` : ""))
+      : check(null),
     typecheck: check(bash(/\btsc\b|astro check|\b(pnpm|npm|yarn)( run)? build\b/).length > 0),
     lint: check(last(bash(/neus-ui lint\b/)) > last(screenWrites), "after the last screen edit"),
     shot: check(rounds >= 1 && rounds <= 3 && sawBoth, `${rounds} round(s), 1440 and 390 opened: ${sawBoth}`),
@@ -346,6 +368,7 @@ export const processChecks = (events, { brief, variant, agent = "claude", used =
     checks,
     docs: { used, read: [...docsRead].filter((name) => used.some((usedName) => usedName.startsWith(name))) },
     questions: { rounds: asks.length, beforeFirstScreen: early.length, recommendedFirst, answeredRecommended },
+    inspiration: { searches, galleries, captures: inspires.length, board: boardAt !== -1 },
     shotRounds: rounds,
     pngReads: reads(/\.png$/).length,
     interventions,
@@ -428,7 +451,7 @@ const capture = (project, { brief: id, variant, label, url, agent = "claude", tr
   if (!url) stopServer(project);
   if (error) fail(error.status === 2 ? "neus-ui shot found no browser or playwright-core." : `neus-ui shot failed (exit ${error.status}).`);
 
-  for (const folder of ["shots", "code", "transcript"]) rmSync(path.join(dir, folder), { recursive: true, force: true });
+  for (const folder of ["shots", "code", "transcript", "inspiration"]) rmSync(path.join(dir, folder), { recursive: true, force: true });
   mkdirSync(path.join(dir, "shots"), { recursive: true });
   for (const page of report.pages) {
     cpSync(path.join(project, page.file), path.join(dir, "shots", path.basename(page.file)));
@@ -438,6 +461,9 @@ const capture = (project, { brief: id, variant, label, url, agent = "claude", tr
     if (existsSync(path.join(project, entry))) cpSync(path.join(project, entry), path.join(dir, "code", entry), { recursive: true });
   }
   const config = readJson(path.join(project, "neus.config.json")) ?? {};
+  // The candidates neus-ui inspire captured and its contact sheet, to judge the screen the session applied.
+  if (existsSync(path.join(project, ".neus/inspiration"))) cpSync(path.join(project, ".neus/inspiration"), path.join(dir, "inspiration"), { recursive: true });
+  const kit = { inspire: existsSync(path.join(project, "node_modules/neus-ui/cli/inspire.mjs")) };
 
   // Claude Code deletes transcripts after 30 days: keep a copy with the run.
   const file = transcript ?? findTranscript(project, agent);
@@ -447,14 +473,14 @@ const capture = (project, { brief: id, variant, label, url, agent = "claude", tr
     cpSync(file, path.join(dir, "transcript", path.basename(file)));
     const subagentDir = path.join(path.dirname(file), path.basename(file, ".jsonl"), "subagents");
     if (agent === "claude" && existsSync(subagentDir)) cpSync(subagentDir, path.join(dir, "transcript/subagents"), { recursive: true });
-    processReport = processOf(dir, path.basename(file), { brief, variant, agent, brand: config.brand, language: config.language, project });
+    processReport = processOf(dir, path.basename(file), { brief, variant, agent, brand: config.brand, language: config.language, project, inspire: kit.inspire });
   } else {
     process.stderr.write("No transcript found for this project; process checks skipped (pass --transcript <file>).\n");
   }
 
   const lintReport = lint(project);
   writeJson(path.join(dir, "metrics.json"), {
-    project: realpathSync(project), brief: id, variant, agent, neusVersion: installed,
+    project: realpathSync(project), brief: id, variant, agent, neusVersion: installed, kit,
     config: { designSystem: config.designSystem, derivedSystem: config.derivedSystem, brand: config.brand, colors: config.colors, language: config.language },
     ...report, lint: lintReport, process: processReport,
   });
@@ -465,7 +491,7 @@ const capture = (project, { brief: id, variant, label, url, agent = "claude", tr
 };
 
 // Process checks from the transcript copied into the run folder.
-const processOf = (dir, transcript, { brief, variant, agent, brand, language, project }) => {
+const processOf = (dir, transcript, { brief, variant, agent, brand, language, project, inspire }) => {
   const subagentDir = path.join(dir, "transcript/subagents");
   const subagents = existsSync(subagentDir)
     ? readdirSync(subagentDir).filter((name) => name.endsWith(".meta.json")).map((name) => readJson(path.join(subagentDir, name)))
@@ -473,7 +499,7 @@ const processOf = (dir, transcript, { brief, variant, agent, brand, language, pr
   const lines = readJsonl(path.join(dir, "transcript", transcript));
   const { events, tokens, minutes } = agent === "codex" ? codexEvents(lines) : claudeEvents(lines, subagents);
   const used = usedComponents(path.join(dir, "code"), guideNames(project));
-  return { transcript, ...processChecks(events, { brief, variant, agent, used, brand, language }), tokens, minutes };
+  return { transcript, ...processChecks(events, { brief, variant, agent, used, brand, language, inspire }), tokens, minutes };
 };
 const processLine = ({ checks }) => `${passed(checks).filter(({ pass }) => pass).length}/${passed(checks).length}`;
 const printFailed = (report) => {
@@ -488,8 +514,9 @@ const reprocess = (label) => {
     const dir = path.join(RUNS, label, runId);
     const metrics = readJson(path.join(dir, "metrics.json"));
     if (!metrics?.process) continue;
-    const { brief, variant, agent = "claude", config = {}, project } = metrics;
-    metrics.process = processOf(dir, metrics.process.transcript, { brief: briefOf(brief), variant, agent, brand: config.brand, language: config.language, project });
+    const { brief, variant, agent = "claude", config = {}, project, kit = {} } = metrics;
+    metrics.process = processOf(dir, metrics.process.transcript,
+      { brief: briefOf(brief), variant, agent, brand: config.brand, language: config.language, project, inspire: kit.inspire });
     writeJson(path.join(dir, "metrics.json"), metrics);
     process.stdout.write(`${runId}: process ${processLine(metrics.process)}\n`);
     printFailed(metrics.process);
@@ -573,10 +600,21 @@ const PAIR_SCHEMA = {
   properties: { winner: { enum: ["A", "B", "tie"] }, reasons: { type: "array", maxItems: 3, items: { type: "string" } } },
 };
 
+// The references the session kept: the board's entries under "## References", matched to their captures.
+export const keptReferences = (board, captures) => {
+  const kept = markdownSection(board, "## References") ?? "";
+  // In the board's order: its first reference is the lead.
+  return captures.filter(({ input, file }) => file && kept.includes(input)).sort((a, b) => kept.indexOf(a.input) - kept.indexOf(b.input));
+};
+const INSPIRATION_SCHEMA = {
+  type: "object", required: ["score", "why"],
+  properties: { score: { type: "integer", minimum: 1, maximum: 5 }, why: { type: "string" } },
+};
+
 const describeSystem = ({ designSystem, derivedSystem, brand }) =>
   derivedSystem ? `a system derived for the project on the ${designSystem} base (code/${derivedSystem})` : `the ${designSystem} system with the brand "${brand ?? "system"}"`;
 
-const rubricPrompt = (brief, metrics, files) => {
+const rubricPrompt = (brief, metrics, files, references = []) => {
   const { p0, coverage } = lintSummary(metrics.lint);
   const axes = markdownSection(readFileSync(path.join(EVAL, "rubric.md"), "utf8"), "## Axes (1 to 5)");
   return `You are a senior product designer judging a ${brief.surface === "page" ? "public page" : "product screen"} an AI agent built from this brief:
@@ -595,7 +633,9 @@ ${axes}
 
 inventedFacts: only these kinds of claim: a number, price, date, count, rating, award, guarantee, contact detail or named customer that the page shows, that the brief does not give, and that is not sample content (a block under a \`SAMPLE:\` comment in the code). Descriptive copy about a service, a tone or an audience is not a fact. Facts that follow from the brief (two days from May 14 and 15) and the sample testimonials and names are not invented either. Give the file where each one is written.
 
-topProblems: the three most visible problems, a few words each.`;
+topProblems: the three most visible problems, a few words each.${references.length ? `
+
+inspiration: before designing, the agent chose these references as inspiration (${references.join(", ")}; the first is its lead). Read them, then score from 1 to 5 how closely the page looks like the lead's page (inside its presentation: a shot's backdrop, browser frame, device or tilt is not part of it), as if the lead's designer had made it for this subject: 1 the page would look the same without them (a generic default), 3 the hero takes the lead's composition but the scale, ground, type voice, cards and decoration are the library's and the other sections keep their default look, 5 someone who saw both would say one designer made them: the hero rebuilds the lead's anatomy with as many cards, pictures and chips at the same sizes, the ground, panels, type voice, card style, icons and decoration match, and every other section is drawn in that look. Only the hues, the display face's family, the pictures and the copy should differ: a palette copied from a reference earns nothing and is named in why. Likeness bought with judgment loses a point: an element covering another's text, a header that lost its behavior, elements crowded in only to match the lead's count, the shot's presentation copied onto the page (a backdrop around it, sections shrunk into floating panels). Name the differences you see.` : ""}`;
 };
 
 const pairPrompt = (brief, filesA, filesB) => `Two versions of a ${brief.surface === "page" ? "public page" : "product screen"} were built from this brief:
@@ -631,7 +671,17 @@ const judge = async (label, { run, force, model }) => {
       const work = mkdtempSync(path.join(tmpdir(), "neus-judge-"));
       cpSync(path.join(dir, "code"), path.join(work, "code"), { recursive: true });
       const files = [...await tile(browser, mine.desktop, work, "desktop"), ...await tile(browser, mine.phone, work, "phone")];
-      const rubric = claude(work, rubricPrompt(brief, metrics, files), RUBRIC_SCHEMA, { model });
+      const board = path.join(dir, "code/design/inspiration/board.md");
+      const index = readJson(path.join(dir, "inspiration/index.json"));
+      const references = existsSync(board) && index ? keptReferences(readFileSync(board, "utf8"), index.captures).map(({ file }, at) => {
+        const name = `reference-${at + 1}${path.extname(file)}`;
+        cpSync(path.join(dir, "inspiration", path.basename(file)), path.join(work, name));
+        return name;
+      }) : [];
+      const schema = references.length
+        ? { ...RUBRIC_SCHEMA, required: [...RUBRIC_SCHEMA.required, "inspiration"], properties: { ...RUBRIC_SCHEMA.properties, inspiration: INSPIRATION_SCHEMA } }
+        : RUBRIC_SCHEMA;
+      const rubric = claude(work, rubricPrompt(brief, metrics, files, references), schema, { model });
       let cost = rubric.cost;
 
       let versus = null;
@@ -661,9 +711,13 @@ const judge = async (label, { run, force, model }) => {
       rmSync(work, { recursive: true, force: true });
 
       const avg = mean(AXES.map((axis) => rubric.data.axes[axis].score));
-      writeJson(out, { model, turns: rubric.turns, axes: rubric.data.axes, avg, inventedFacts: rubric.data.inventedFacts, topProblems: rubric.data.topProblems, versus, costUSD: cost });
+      writeJson(out, {
+        model, turns: rubric.turns, axes: rubric.data.axes, avg, inventedFacts: rubric.data.inventedFacts, topProblems: rubric.data.topProblems,
+        inspiration: rubric.data.inspiration ? { ...rubric.data.inspiration, references } : null, versus, costUSD: cost,
+      });
       if (rubric.turns <= 1) process.stderr.write(`${id}: the judge answered in one turn; it probably did not read the screenshots.\n`);
-      process.stdout.write(`Judged ${id}: axes ${fixed(avg)}, ${rubric.data.inventedFacts.length} invented fact(s), versus ${versus?.result ?? "–"}, $${fixed(cost, 2)}.\n`);
+      process.stdout.write(`Judged ${id}: axes ${fixed(avg)}, ${rubric.data.inventedFacts.length} invented fact(s), versus ${versus?.result ?? "–"}` +
+        `${rubric.data.inspiration ? `, inspiration ${rubric.data.inspiration.score}/5` : ""}, $${fixed(cost, 2)}.\n`);
     }
   } finally {
     await browser.close();
@@ -715,6 +769,7 @@ const summarize = (label, { against } = {}) => {
   const compared = judged.filter(({ judge: result }) => result.versus);
   const winsOrTies = compared.filter(({ judge: result }) => result.versus.result !== "loss").length;
   const axesMean = mean(judged.map(({ judge: result }) => result.avg));
+  const inspired = judged.filter(({ judge: result }) => result.inspiration);
   const gate = (ok, text) => `- ${ok === null ? "…" : ok ? "✓" : "✗"} ${text}`;
   const gates = [
     gate(runs.every(faithful), "every run renders its configured system and primary"),
@@ -724,6 +779,8 @@ const summarize = (label, { against } = {}) => {
     gate(judged.length ? judged.every(({ judge: result }) => result.inventedFacts.length === 0) : null, "no invented facts"),
     gate(compared.length ? winsOrTies / compared.length >= 0.8 : null, `pairwise win or tie against ${BASELINE}: ${winsOrTies} of ${compared.length} (needs 80%)`),
     gate(axesMean === null ? null : axesMean >= 4, `mean of the axes: ${fixed(axesMean)} (needs 4.0)`),
+    ...(inspired.length ? [gate(inspired.every(({ judge: result }) => result.inspiration.score >= 4),
+      `inspiration visible: ${inspired.map(({ id, judge: result }) => `${id} ${result.inspiration.score}/5`).join(", ")} (needs 4 each)`)] : []),
   ];
   const failures = runs.flatMap(({ id, metrics }) => Object.entries(metrics.process?.checks ?? {})
     .filter(([, { pass }]) => pass === false).map(([name, { detail }]) => `- ${id}: ${name}${detail ? ` (${detail})` : ""}`));
@@ -752,6 +809,7 @@ const summarize = (label, { against } = {}) => {
     "",
     ...judged.flatMap(({ id, judge: result }) => [
       `- ${id}: ${result.topProblems.join("; ")}`,
+      ...(result.inspiration ? [`  - inspiration ${result.inspiration.score}/5: ${result.inspiration.why}`] : []),
       ...result.inventedFacts.map(({ claim, file }) => `  - invented: ${claim} (${file})`),
     ]),
     "",
@@ -819,9 +877,10 @@ const prepare = (target, { label, agent = "claude" }) => {
   }
   if (steps.length === 1 && process.platform === "darwin") execFileSync("pbcopy", { input: steps[0].prompt });
   for (const { dir, prompt, capture: captureCommand } of steps) {
-    process.stdout.write(`\n## ${path.basename(dir)}\n\n1. cd ${dir} && ${agent === "codex" ? "codex" : "claude --setting-sources project,local"}\n` +
+    process.stdout.write(`\n## ${path.basename(dir)}\n\n1. cd ${dir} && ${agent === "codex" ? "codex --search" : "claude --setting-sources project,local"}\n` +
       `2. Paste the prompt in ${dir}.prompt.md${steps.length === 1 && process.platform === "darwin" ? " (already in the clipboard)" : " (pbcopy < it on macOS)"}:\n\n${prompt}\n\n` +
-      "3. Answer the recommended option every time; for facts the brief lacks, leave them out.\n" +
+      "3. Answer the recommended option every time; for facts the brief lacks, leave them out. Allow the web searches and\n" +
+      "   npx neus-ui inspire when the agent asks for permission; that is not an intervention.\n" +
       `4. From this repository: ${captureCommand}\n`);
   }
 };
@@ -1064,25 +1123,6 @@ const summarizeReview = (label) => {
 };
 
 // ---------------------------------------------------------------------------------------------
-// publish: the runs of a label become docs/examples.
-
-const publish = (label) => {
-  const root = path.join(RUNS, label);
-  const ids = readdirSync(root).filter((id) => !id.endsWith("-codex") && existsSync(path.join(root, id, "metrics.json")));
-  for (const id of ids) {
-    const dir = path.join(root, id);
-    const metrics = readJson(path.join(dir, "metrics.json"));
-    const dest = path.join(REPO, "docs/examples", briefOf(metrics.brief).slug, metrics.variant);
-    rmSync(dest, { recursive: true, force: true });
-    mkdirSync(dest, { recursive: true });
-    writeFileSync(path.join(dest, "desktop.png"), shotOf(dir, metrics, 1440));
-    writeFileSync(path.join(dest, "mobile.png"), shotOf(dir, metrics, 390));
-    for (const entry of readdirSync(path.join(dir, "code"))) cpSync(path.join(dir, "code", entry), path.join(dest, entry), { recursive: true });
-    process.stdout.write(`Published ${id} to docs/examples/${briefOf(metrics.brief).slug}/${metrics.variant}\n`);
-  }
-};
-
-// ---------------------------------------------------------------------------------------------
 // selftest: the logic that turns transcripts and reports into scores.
 
 const selftest = () => {
@@ -1092,6 +1132,10 @@ const selftest = () => {
   const lines = [
     { type: "user", message: { content: "<command-name>/neus-design</command-name>\n<command-args>A landing page\n for AuraFlow.</command-args>" } },
     tool("Bash", { command: "npx neus-ui context --for page" }),
+    tool("WebSearch", { query: "site:dribbble.com/shots meditation app landing page" }),
+    tool("Bash", { command: "npx neus-ui inspire https://dribbble.com/shots/1-calm https://ar.pinterest.com/pin/2/ https://www.awwwards.com/sites/still" }),
+    tool("Read", { file_path: "/p/.neus/inspiration/sheet.png" }),
+    tool("Write", { file_path: "/p/design/inspiration/board.md" }),
     { type: "assistant", message: { id: "m-text", content: [{ type: "text", text: "**Full mode**: a new public page." }] } },
     tool("AskUserQuestion", { questions: [{ question: "Brand?", options: [{ label: "Sage (Recommended)" }, { label: "Keep" }] }, { question: "Pictures?", options: [{ label: "Placeholders (Recommended)" }, { label: "Mine" }] }] }, "ask1"),
     { type: "user", toolUseResult: { answers: { "Brand?": "Sage (Recommended)", "Pictures?": "Placeholders (Recommended)" } }, message: { content: [{ type: "tool_result", tool_use_id: "ask1" }] } },
@@ -1109,19 +1153,26 @@ const selftest = () => {
   ];
   const { events, tokens } = claudeEvents(lines, [{ toolUseId: "agent1", finished: true }]);
   assert.equal(tokens.input, 10 * lines.filter(({ message }) => message?.usage).length);
-  const result = processChecks(events, { brief, variant: "brand", used: ["Hero", "CardHeader"], brand: "Sage" });
+  const result = processChecks(events, { brief, variant: "brand", used: ["Hero", "CardHeader"], brand: "Sage", inspire: true });
   const failing = Object.entries(result.checks).filter(([, { pass }]) => pass === false).map(([name]) => name);
   assert.deepEqual(failing, []);
   assert.equal(result.mode, "full");
   assert.equal(result.questions.answeredRecommended, true);
   assert.equal(result.checks.derive.pass, null);
+  assert.deepEqual(result.inspiration.galleries, ["dribbble", "pinterest", "awwwards"]);
+  assert.equal(processChecks(events, { brief, variant: "brand", used: ["Hero", "CardHeader"], brand: "Sage" }).checks.inspiration.pass, null);
 
-  // A second question round, a missing guide and lint before the last edit all fail.
-  const worse = [...lines.slice(0, 10), tool("Bash", { command: "npx neus-ui lint" }), tool("AskUserQuestion", { questions: [] }, "ask2"), tool("Edit", { file_path: "/p/src/App.tsx" }), ...lines.slice(11)];
-  const bad = processChecks(claudeEvents(worse).events, { brief, variant: "brand", used: ["Hero", "Testimonial"], brand: "Sage" }).checks;
+  // A second question round, a missing guide and lint before the last edit all fail; so does inspiration
+  // captured after the questions, with no search and no board.
+  const lintAt = lines.findIndex((line) => line.message?.content?.[0]?.input?.command?.startsWith("npx tsc"));
+  const askAt = lines.findIndex((line) => line.message?.content?.[0]?.name === "AskUserQuestion");
+  const worse = [lines[0], lines[1], ...lines.slice(6, askAt + 2), lines[3], ...lines.slice(askAt + 2, lintAt),
+    tool("Bash", { command: "npx neus-ui lint" }), tool("AskUserQuestion", { questions: [] }, "ask2"), tool("Edit", { file_path: "/p/src/App.tsx" }), ...lines.slice(lintAt + 1)];
+  const bad = processChecks(claudeEvents(worse).events, { brief, variant: "brand", used: ["Hero", "Testimonial"], brand: "Sage", inspire: true }).checks;
   assert.equal(bad.questions.pass, false);
   assert.equal(bad.docs.pass, false);
   assert.equal(bad.lint.pass, false);
+  assert.equal(bad.inspiration.detail, "0 search(es), galleries: dribbble, pinterest, awwwards, missing search, before the questions, sheet opened, board");
 
   const codex = codexEvents([
     { type: "event_msg", payload: { type: "user_message", message: "$neus-design A landing page for AuraFlow." } },
@@ -1166,6 +1217,9 @@ const selftest = () => {
   assert.equal(bold.strict, 0);
   const linked = parseReport("[App.tsx:78](/tmp/fixture/src/App.tsx:78) [P0 render] fixed width overflows", "/tmp/fixture");
   assert.deepEqual([linked.findings[0].file, linked.findings[0].line, linked.strict], ["src/App.tsx", 78, 0]);
+  const kept = keptReferences("# Board\n\n## References\n1. Lead: A — https://dribbble.com/shots/1-a\n2. C — https://x.com\n\n## Rejected\n- B — https://onepagelove.com/b: no grid\n",
+    [{ input: "https://x.com", file: "3.png" }, { input: "https://onepagelove.com/b", file: "2.jpg" }, { input: "https://dribbble.com/shots/1-a", file: "1.jpg" }]);
+  assert.deepEqual(kept.map(({ file }) => file), ["1.jpg", "3.png"]);
   process.stdout.write("selftest passed\n");
 };
 
@@ -1180,7 +1234,6 @@ const USAGE = `Usage: node eval/score.mjs <command>
   summary --label <label> [--against <label>]
   review --from <label>/<run> --label <label> --runner ${RUNNERS.join("|")} [--runs 3] [--control] [--dry]
   rescore --from <label>/<run> --label <label> [--runner <runner>]
-  publish --label <label>
   selftest`;
 
 const { values, positionals } = parseArgs({
@@ -1221,9 +1274,6 @@ if (command === "prepare") {
 } else if (command === "rescore") {
   need("from", "label");
   rescore(values.from, values);
-} else if (command === "publish") {
-  need("label");
-  publish(values.label);
 } else if (command === "selftest") {
   selftest();
 } else {

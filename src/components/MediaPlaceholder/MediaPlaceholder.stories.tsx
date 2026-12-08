@@ -32,6 +32,10 @@ const meta: Meta<MediaPlaceholderStoryArgs> = {
       control: "text",
       description: "Pixabay API key; paste one to preview a matching stock photo",
     },
+    cutout: {
+      control: "boolean",
+      description: "Previews a picture with a transparent background, whole and without the frame",
+    },
     className: {
       control: "text",
       description: "Additional classes on the frame",
@@ -70,10 +74,11 @@ const meta: Meta<MediaPlaceholderStoryArgs> = {
 export const MediaPlaceholder: StoryObj<MediaPlaceholderStoryArgs> = {
   args: {
     designSystem: "neus",
-    label: "Vet examining a dog in the consulting room",
+    label: "The subject at work, as the real photo will show it",
     ratio: "4 / 3",
-    query: "vet dog",
+    query: "person working desk",
     pixabayKey: "",
+    cutout: false,
     className: undefined,
     style: { maxWidth: 480 },
     labelClassName: undefined,
