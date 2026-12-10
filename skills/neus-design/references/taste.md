@@ -161,7 +161,7 @@ two. For every device you leave out, something must take its place.
   place, marked `SAMPLE:`. A subject the structure sets over a shape or lets
   break out of its frame (a person, an object, a product) is a
   `MediaPlaceholder cutout`. When `npx neus-ui context`
-  prints a photo preview line, give each one that `pixabayKey` expression and
+  prints a photo preview line, give each one the props it names and
   a `query` in the page's language: a stock photo previews the shot while the
   page is designed, and the block stays `SAMPLE:` to replace. Until the
   client's photos arrive, the product the page sells takes one of two
@@ -170,7 +170,7 @@ two. For every device you leave out, something must take its place.
     shows a detail or a part. Another brand's model would tell the visitor
     something false about what they would buy, so draw it (an SVG of its
     outline at its true proportions, in the kit's colors) or give the frame
-    no `pixabayKey`, so it stays a labelled placeholder.
+    no preview props, so it stays a labelled placeholder.
   - **It sells a mood**: the hero, a scene of the product in use, a close-up
     in a marketing style. Preview the closest stock photo of its kind (the
     same category, shape and use; the material and color as close as the

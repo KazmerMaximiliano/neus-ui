@@ -4,14 +4,14 @@ import path from "node:path";
 import { parseArgs } from "node:util";
 import {
   CONFIG_FILE,
+  DEV_ENV,
   ENV_FILES,
+  ENV_PREFIXES,
   ICON_LIBRARIES,
   ICON_PACKAGE_PATTERN,
   ICON_PACKAGES,
-  PIXABAY_KEY_EXPRESSIONS,
-  PIXABAY_KEY_FILE,
-  PIXABAY_KEY_PATTERN,
-  PIXABAY_KEY_VARIABLES,
+  PHOTO_KEY_PATTERN,
+  PHOTO_SOURCES,
 } from "./neus.consts.mjs";
 import { PACKAGE_ROOT, markdownSection, readJson } from "./neus.utils.mjs";
 
@@ -20,9 +20,9 @@ const HELP = `Usage: npx neus-ui context [--for app|page]
 Prints what to know before designing in this project, in one short read: the active
 system's identity and rules, the key tokens, the component catalog, which component
 answers which need, and the next commands. --for page adds the system's guidance for
-public pages (layout, hero, features, testimonials). A Pixabay key in an .env file is
-named (never printed) for MediaPlaceholder photo previews, and the icon set the project
-depends on is named.
+public pages (layout, hero, features, testimonials). The stock photo service npx neus-ui init
+set for MediaPlaceholder previews is named with the variable that holds its key (never the
+key), and so is the icon set the project depends on.
 
 Options:
   --for <surface>   app (default) or page
@@ -37,11 +37,11 @@ const catalog = (file, title) => read(file).split(/^## /m).flatMap((block, index
   const names = [...block.matchAll(/^\| \[(\w+)\]\(/gm)].map(([, name]) => name);
   return names.length ? [`- ${index ? block.slice(0, block.indexOf("\n")) : title}: ${names.join(", ")}`] : [];
 });
-// The variable this host exposes to the browser, by framework, then by the bundler in its dependencies.
-const hostKeyVariable = (root) => {
+/** The prefix this host exposes to the browser, by framework, then by the bundler in its dependencies; undefined when unknown. */
+export const hostPrefix = (root) => {
   const { dependencies, devDependencies } = readJson(path.join(root, "package.json")) ?? {};
   return [readJson(path.join(root, CONFIG_FILE))?.framework, ...Object.keys({ ...dependencies, ...devDependencies })]
-    .map((name) => PIXABAY_KEY_VARIABLES[name]).find(Boolean);
+    .map((name) => ENV_PREFIXES[name]).find(Boolean);
 };
 
 // true or false from `git check-ignore` (a tracked file is not ignored); null outside a repository or without git.
@@ -51,19 +51,54 @@ export const gitIgnores = (root, file) => {
 };
 
 /**
- * The project's Pixabay key, read only to name it: its env file and variable (the host's own variable first), the
- * variable the host exposes (undefined for a host neus-ui does not know), and whether the page can read the key.
+ * The project's photo preview, its key read only to name it: the service init recorded (or, for a project set up
+ * before init asked, the one a key names), the env file and variable of its key (the host's own variable first), the
+ * variable the host exposes (undefined for a host neus-ui does not know), and whether the page can preview.
  */
-export const pixabayKey = (root) => {
-  const expected = hostKeyVariable(root);
+export const photoPreview = (root) => {
+  const config = readJson(path.join(root, CONFIG_FILE)) ?? {};
+  const prefix = hostPrefix(root);
   const keys = ENV_FILES.flatMap((file) => {
     const envFile = path.join(root, file);
-    return existsSync(envFile)
-      ? [...readFileSync(envFile, "utf8").matchAll(new RegExp(PIXABAY_KEY_PATTERN.source, "gm"))].map(([, name]) => ({ file, name }))
-      : [];
+    return existsSync(envFile) ? [...readFileSync(envFile, "utf8").matchAll(new RegExp(PHOTO_KEY_PATTERN.source, "gm"))]
+      .map(([, name, source]) => ({ file, name, source: source.toLowerCase() })) : [];
   });
-  const key = keys.find(({ name }) => name === expected) ?? keys[0];
-  return { expected, ...key, works: Boolean(key) && (!expected || key.name === expected) };
+  const source = config.photos !== undefined ? config.photos : keys[0]?.source ?? null;
+  if (!PHOTO_SOURCES[source]?.key) return { source, prefix, works: Boolean(source) };
+  const expected = prefix && `${prefix}${source.toUpperCase()}_KEY`;
+  const own = keys.filter((key) => key.source === source);
+  const { file, name } = own.find((key) => key.name === expected) ?? own[0] ?? {};
+  return { source, prefix, expected, file, name, works: Boolean(name) && (!expected || name === expected) };
+};
+
+// The context's line about stock photo previews, or null when nothing needs saying.
+const previewLine = (root, preview, surface) => {
+  const { source, prefix, expected, file, name, works } = preview;
+  const service = PHOTO_SOURCES[source];
+  const dev = DEV_ENV[prefix];
+  const cutouts = source === "pixabay" ? "" : " Only Pixabay previews cut-outs: a cutout frame stays a labelled placeholder.";
+  if (source === "openverse") {
+    return `Photo preview: Openverse, no key. Give each MediaPlaceholder photoSource=` +
+      (dev ? `{${dev.dev} ? "openverse" : undefined}` : `"openverse" in development only`) +
+      ` and a two- or three-word query in English (Openverse searches English titles and tags).${cutouts}`;
+  }
+  if (works) {
+    return `Photo preview: ${service.name}, ${name} in ${file}. Give each MediaPlaceholder photoSource="${source}"` +
+      (dev ? ` photoKey={${dev.dev} ? ${dev.env}.${name} : undefined}`
+        : ` and a photoKey that reads ${name} as this host exposes it to the browser, in development only,`) +
+      ` and a two- or three-word query in the page's language.${cutouts}${unignored(root, file)}`;
+  }
+  if (name) {
+    return `Photo preview: wrong variable. ${file} holds ${name}, but this host only exposes ${expected} to the browser:` +
+      ` rename the variable to ${expected} and keep its value, never printing it, then run the context again and restart` +
+      ` a dev server already running (npx neus-ui shot --stop).${unignored(root, file)}`;
+  }
+  if (source) {
+    return `Photo preview: ${service.name} is set, but no env file holds ${expected ?? `a <PREFIX>_${source.toUpperCase()}_KEY`}:` +
+      " the user runs npx neus-ui init again to give the key. Until then the frames stay labelled placeholders; never ask for the key.";
+  }
+  return surface === "page" ? "Photo preview: off. MediaPlaceholders stay labelled frames, and the user's own photos always come" +
+    " first. Never ask for a stock photo service or key: npx neus-ui init sets one." : null;
 };
 
 // The context's warning when git would commit the file that holds the key.
@@ -82,8 +117,6 @@ export const contextFor = (root, surface = "app") => {
   const sections = ["## Overview", "## Typography", ...(surface === "page"
     ? ["## Layout", "### Hero", "### Feature list", "### Testimonial", "### FAQ", "### Pricing"] : []), "## Do's and Don'ts"];
   const need = markdownSection(read("skills/neus-design/SKILL.md"), "### Need → component");
-  const preview = pixabayKey(root);
-  const keyFileIgnored = preview.expected && !preview.name ? gitIgnores(root, PIXABAY_KEY_FILE) : null;
   const { dependencies, devDependencies } = readJson(path.join(root, "package.json")) ?? {};
   const icons = Object.keys({ ...dependencies, ...devDependencies })
     .filter((name) => ICON_PACKAGES.includes(name) || ICON_PACKAGE_PATTERN.test(name));
@@ -98,22 +131,7 @@ export const contextFor = (root, surface = "app") => {
     config.derivedSystem ? null : config.brand
       ? `Brand: ${config.brand}${config.brand === "system" ? " (the system's own identity)" : ""}`
       : "Brand: not decided. Ask for it before the first page (neus-design skill, references/brand.md).",
-    preview.works ? `Photo preview: ${preview.name} in ${preview.file}. Give each MediaPlaceholder` +
-      (PIXABAY_KEY_EXPRESSIONS[preview.name] ? ` pixabayKey={${PIXABAY_KEY_EXPRESSIONS[preview.name]}}`
-        : ` a pixabayKey that reads ${preview.name} as this host exposes it to the browser, in development only,`) +
-      ` and a two- or three-word query in the page's language.${unignored(root, preview.file)}`
-      : preview.name ? `Photo preview: wrong variable. ${preview.file} holds ${preview.name}, but this host only exposes` +
-        ` ${preview.expected} to the browser: rename the variable to ${preview.expected} and keep its value, never printing it,` +
-        ` then run the context again and restart a dev server already running (npx neus-ui shot --stop).${unignored(root, preview.file)}`
-      : surface === "page" ? "Photo preview: off. A Pixabay key previews photos and cut-outs in every MediaPlaceholder:" +
-        " offer it in the pictures question, then " + (preview.expected
-          ? `add ${preview.expected}=<key> to ${PIXABAY_KEY_FILE} (create the file or append the line; never replace its other lines)` +
-            (keyFileIgnored === true ? "; git already ignores it."
-              : keyFileIgnored === false ? ` and add ${PIXABAY_KEY_FILE} to .gitignore: git does not ignore it now.`
-                : " and check that .gitignore covers it.")
-          : "add <PREFIX>_PIXABAY_KEY=<key>, with the prefix this host exposes to the browser, to an env file it loads in" +
-            " development (create the file or append the line; never replace its other lines; the neus-design skill's" +
-            " frameworks.md, \"Other hosts\") and check that .gitignore covers it.") : null,
+    previewLine(root, photoPreview(root), surface),
     icons.length ? `Icons: ${icons.join(", ")}. Every icon and the brand mark come from ${icons.length > 1
       ? "them, from the one the code imports most" : "it"}; never install another set, never emoji.`
       : "Icons: no icon package. When the code has icon components of its own, use them; otherwise ask for a set in the" +

@@ -79,7 +79,7 @@ neus-ui/
 │   ├── index.ts                 [FILE] Library entry point (`neus-ui`)
 │   ├── sections.ts              [FILE] Sections entry (`neus-ui/sections`)
 │   └── theme.ts                 [FILE] Server-safe entry (`neus-ui/theme`), no React or CSS
-├── cli/                         [DIRECTORY] `neus-ui` CLI (init, inspire, shot, context, docs, lint, design, specimen) and the project templates it writes
+├── cli/                         [DIRECTORY] `neus-ui` CLI (init, inspire, shot, clean, context, docs, lint, design, specimen) and the project templates it writes
 ├── skills/                      [DIRECTORY] neus-design and neus-audit Agent Skills installed by `neus-ui init`
 ├── agents/                      [DIRECTORY] neus-reviewer subagent for Claude Code (.md) and Codex (.toml)
 ├── .storybook/                  [DIRECTORY] Storybook configuration
@@ -244,7 +244,7 @@ WeekCalendarRow lives under WeekCalendar but remains a named package export.
 | Grid             | src/components/Grid/                                    | STABLE | Responsive columns or auto-fit minimum width                                                                            |
 | Section          | src/components/Section/                                 | STABLE | Default/subtle/accent/brand/inverse bands, vertical rhythm, inner Container                                             |
 | Separator        | src/components/Separator/                               | STABLE | Horizontal or vertical line with the separator role, or decorative; recipe color, thickness and spacing                 |
-| MediaPlaceholder | src/components/MediaPlaceholder/                        | STABLE | Sized stand-in for a missing picture, labelled with what it will show; optional Pixabay design-time preview with credit |
+| MediaPlaceholder | src/components/MediaPlaceholder/                        | STABLE | Sized stand-in for a missing picture, labelled with what it will show; optional stock photo preview (Pixabay, Unsplash, Openverse) with credit |
 | Popover          | src/components/Popover/                                 | STABLE | Non-modal dialog anchored to a Button trigger, four placements that flip, controlled or not                             |
 | Radio            | src/components/Radio/                                   | STABLE | Native radio with label and help text, controlled or uncontrolled; alone or inside RadioGroup                           |
 | RadioGroup       | src/components/RadioGroup/                              | STABLE | Fieldset with the radiogroup role around Radio: legend, shared name, arrow keys, orientation, errors                    |

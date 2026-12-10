@@ -2,9 +2,10 @@ import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } fr
 import path from "node:path";
 import { parseArgs } from "node:util";
 import {
-  AGENT_TARGETS, BLOCK_END, BLOCK_START, COLOR_KEYS, COLOR_PATTERN, CONFIG_FILE,
-  DERIVED_SYSTEM_FILE, SCHEME_STORAGE_KEY, SKILLS, SYSTEM_CSS_FILE, SYSTEM_FONTS,
+  AGENT_TARGETS, BLOCK_END, BLOCK_START, COLOR_KEYS, COLOR_PATTERN, CONFIG_FILE, DERIVED_SYSTEM_FILE,
+  PHOTO_KEY_FILE, PHOTO_SOURCES, SCHEME_STORAGE_KEY, SKILLS, SYSTEM_CSS_FILE, SYSTEM_FONTS,
 } from "./neus.consts.mjs";
+import { gitIgnores, hostPrefix, photoPreview } from "./context.mjs";
 import { PACKAGE_ROOT, detectProject, importPath, readJson, sourceDir, toPosix } from "./neus.utils.mjs";
 import { intro, outro, select, text } from "./prompts.mjs";
 
@@ -29,6 +30,9 @@ Options:
   --agents <list>           claude, codex or claude,codex
   --styles <dir>            Folder for neus.theme.css and neus.overrides.css
   --source <dir>            Folder of the client code, for the neus/ folder of client-only hosts
+  --photos <service>        Stock photos MediaPlaceholder previews while designing: pixabay, unsplash,
+                            openverse (no key) or none. The key is asked without echo, or read from
+                            NEUS_PHOTOS_KEY with --yes; it goes to ${PHOTO_KEY_FILE}, never to the config
   -h, --help                Show this help`;
 
 const fill = (template, values) => template.replace(/\{\{([A-Z_]+)\}\}/g, (_, key) => values[key] ?? "");
@@ -68,6 +72,7 @@ const resolveOptions = async (argv, root, theme) => {
       agents: { type: "string" },
       styles: { type: "string" },
       source: { type: "string" },
+      photos: { type: "string" },
     },
   });
   const ids = theme.DESIGN_SYSTEMS.map((system) => system.id);
@@ -85,6 +90,8 @@ const resolveOptions = async (argv, root, theme) => {
     brand: previous.brand ?? null,
     language: previous.language ?? locale ?? "en",
     agents: previous.agents ?? [...AGENT_TARGETS],
+    // The stock photo service MediaPlaceholder previews from; its key lives in an env file, never here.
+    photos: previous.photos ?? null,
     // A config written before `source` existed kept its files in src.
     paths: { source: previous.paths ? previous.paths.source ?? "src" : sourceDir(root) },
   };
@@ -120,6 +127,10 @@ const resolveOptions = async (argv, root, theme) => {
     config.agents = values.agents.split(",").map((agent) => agent.trim()).filter(Boolean);
     const unknown = config.agents.filter((agent) => !AGENT_TARGETS.includes(agent));
     if (unknown.length || !config.agents.length) fail("--agents must be claude, codex or claude,codex.");
+  }
+  if (values.photos !== undefined) {
+    if (values.photos !== "none" && !PHOTO_SOURCES[values.photos]) fail(`--photos must be ${Object.keys(PHOTO_SOURCES).join(", ")} or none.`);
+    config.photos = values.photos === "none" ? null : values.photos;
   }
   if (values.styles) config.paths.styles = toPosix(values.styles);
   if (values.source) config.paths.source = toPosix(values.source);
@@ -184,9 +195,60 @@ const resolveOptions = async (argv, root, theme) => {
         { value: "codex", label: "Codex" },
       ],
     })).split(",");
-    outro("Writing the project files");
+    const photos = await select({
+      message: "Photo previews while designing",
+      initial: config.photos ?? "none",
+      options: [
+        { value: "none", label: "None", hint: "labelled placeholders until your own photos arrive" },
+        ...Object.entries(PHOTO_SOURCES).map(([value, { name, hint }]) => ({ value, label: name, hint })),
+      ],
+    });
+    config.photos = photos === "none" ? null : photos;
   }
-  return config;
+  // The key: NEUS_PHOTOS_KEY, else asked without echo; a rerun without one keeps the key the project has.
+  let photoKey = process.env.NEUS_PHOTOS_KEY?.trim() || undefined;
+  const existing = photoPreview(root);
+  const needsKey = PHOTO_SOURCES[config.photos]?.key && !photoKey && !(existing.source === config.photos && existing.name);
+  if (needsKey && !values.yes && process.stdin.isTTY) {
+    photoKey = await text({
+      message: `${PHOTO_SOURCES[config.photos].name} API key`,
+      mask: true,
+      validate: (value) => value ? undefined : "Paste the key, or press Ctrl-C and run init again without --photos.",
+    });
+  } else if (needsKey && values.photos) {
+    // Only when this run names the service: a rerun that changes something else leaves the context to report the missing key.
+    fail(`--photos ${config.photos} needs its key in NEUS_PHOTOS_KEY (never as a flag, so it stays out of the shell history).`);
+  }
+  if (!values.yes && process.stdin.isTTY) outro("Writing the project files");
+  return { config, photoKey };
+};
+
+/**
+ * Writes a stock photo key to the env file the dev server loads, under the variable the host exposes to the
+ * browser: replaces that variable's line or appends it, never another line, and git-ignores the file. Never prints the key.
+ */
+export const writePhotoKey = (root, source, key) => {
+  const prefix = hostPrefix(root);
+  const service = PHOTO_SOURCES[source].name;
+  if (!prefix) {
+    return `Photo previews: ${service}. This host's browser prefix is unknown: add <PREFIX>_${source.toUpperCase()}_KEY=<key> to ` +
+      "an env file it loads in development (the neus-design skill's frameworks.md, \"Other hosts\") and check .gitignore covers it.";
+  }
+  const name = `${prefix}${source.toUpperCase()}_KEY`;
+  const file = path.join(root, PHOTO_KEY_FILE);
+  const current = existsSync(file) ? readFileSync(file, "utf8") : "";
+  const line = new RegExp(`^[ \\t]*(?:export[ \\t]+)?${name}[ \\t]*=.*$`, "m");
+  writeFileSync(file, line.test(current) ? current.replace(line, () => `${name}=${key}`)
+    : `${current}${current && !current.endsWith("\n") ? "\n" : ""}${name}=${key}\n`);
+  let ignored = gitIgnores(root, PHOTO_KEY_FILE);
+  if (ignored === false) {
+    const gitignore = path.join(root, ".gitignore");
+    const rules = existsSync(gitignore) ? readFileSync(gitignore, "utf8") : "";
+    writeFileSync(gitignore, `${rules}${rules && !rules.endsWith("\n") ? "\n" : ""}${PHOTO_KEY_FILE}\n`);
+    ignored = "added";
+  }
+  return `Photo previews: ${service} · ${name} in ${PHOTO_KEY_FILE} (` +
+    (ignored === true ? "git ignores it)" : ignored === "added" ? "added to .gitignore)" : "check that .gitignore covers it)");
 };
 
 const write = (root, file, content, report, { keep = false } = {}) => {
@@ -331,14 +393,16 @@ export const run = async (argv, root = process.cwd()) => {
   }
   if (!existsSync(path.join(root, "package.json"))) throw new Error("Run `npx neus-ui init` in the project root (no package.json here).");
   const theme = await import(new URL("../dist/theme.js", import.meta.url).href);
-  let config;
+  let options;
   try {
-    config = await resolveOptions(argv, root, theme);
+    options = await resolveOptions(argv, root, theme);
   } catch (error) {
     if (error.cancelled) return 130;
     throw error;
   }
+  const { config, photoKey } = options;
   const report = writeProject(root, config, theme);
+  if (config.photos && photoKey) report.push(writePhotoKey(root, config.photos, photoKey));
   process.stdout.write(`${report.join("\n")}\n${nextSteps(root, config)}\n`);
   return 0;
 };

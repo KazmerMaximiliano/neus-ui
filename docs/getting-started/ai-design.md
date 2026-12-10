@@ -24,6 +24,23 @@ npx neus-ui init
    type primary, success, error, info and warning.
 4. **Language** of user-facing copy.
 5. **Agents**: Claude Code, Codex or both.
+6. **Photo previews while designing**: none (labelled placeholders until your photos arrive),
+   Pixabay, Unsplash or Openverse. Pixabay and Unsplash ask for their free key without echoing
+   it; Openverse needs none.
+
+| Service | Key | Limits | Cut-outs |
+| --- | --- | --- | --- |
+| [Pixabay](https://pixabay.com/api/docs/) | Free | 100 searches a minute per key | Yes |
+| [Unsplash](https://unsplash.com/documentation) | Free Access Key | 50 searches an hour until Unsplash approves the app | No |
+| [Openverse](https://api.openverse.org/) | None | A daily limit of anonymous searches per address | No |
+
+The key goes to `.env.development.local`, under the variable the host exposes to the browser
+(`VITE_UNSPLASH_KEY`, `PUBLIC_PIXABAY_KEY` in Astro, `NEXT_PUBLIC_…` in Next.js), and init adds the
+file to `.gitignore` when git does not ignore it; `neus.config.json` records only the service
+(`photos`). With `--yes`, `--photos <service>` takes the key from `NEUS_PHOTOS_KEY`, never from a
+flag, so it stays out of the shell history. Your own photos always come first: previews only fill
+the frames you have no photo for, and each stays marked `SAMPLE:`. Each service's terms are in
+[MediaPlaceholder](../components/MediaPlaceholder.md).
 
 `npx neus-ui init --yes` accepts the defaults; flags such as `--system carbon` or
 `--primary "#0f766e"` set values directly. Run `npx neus-ui init --help` for all of them. Run
@@ -60,16 +77,16 @@ mode for one screen, a widget or a change: quick mode skips the spec file, the a
 reviewer, and keeps the brand question, `neus-ui lint` and the screenshots.
 
 1. **Contract.** Runs `npx neus-ui context` (the active system, key tokens, catalog,
-   which component answers which need, the icon set the project depends on and, when an
-   `.env` file has a Pixabay key, the expression that turns on MediaPlaceholder photo previews) and `npx neus-ui docs <Name>` for each component it
+   which component answers which need, the icon set the project depends on and the stock
+   photo service init set, with the props that turn on MediaPlaceholder previews) and `npx neus-ui docs <Name>` for each component it
    will use.
 2. **Inspiration**, while the brand or the system is still open (below): pictures of real
    designs, searched automatically or supplied by you, screened and recorded in
    `design/inspiration/board.md` before any brand or brief.
 3. **One round of questions** for every new page, screen or product: the brand when it was
    never decided (two or three directions built for the subject, or the system as it is),
-   the composition of a public page, pictures (with a Pixabay key option when the project has
-   none, written to `.env.development.local`), the icon set when the project has none
+   the composition of a public page, pictures (your own photos or labelled placeholders; it
+   never asks for a stock photo key, which init sets), the icon set when the project has none
    (`@fluentui/react-icons` recommended, `@phosphor-icons/react`, `lucide-react` or
    `@tabler/icons-react`; the installed dependency records the choice) and missing facts. The chosen brand is applied
    with `npx neus-ui init --primary <hex> --brand "..."` and a block of ground, ink and font
@@ -93,6 +110,7 @@ npx neus-ui shot / --compare .neus/inspiration/1-dribbble-com.jpg --frame 64,56,
 npx neus-ui shot / --sections            # also one picture per top-level block of the page
 npx neus-ui shot / --widths 1440 --compare .neus/inspiration/1-dribbble-com-2.jpg --frame 0,0,1280,900 --section 3
 npx neus-ui shot --stop                  # stops the server neus-ui shot started
+npx neus-ui clean                        # stops it and deletes .neus/ (captures, shots, logs)
 ```
 
 `neus-ui shot` captures every route full page at each width into `.neus/shots/<route>-<width>.png`
@@ -100,8 +118,8 @@ and reports horizontal scroll, content cut off by `overflow: hidden`, FormTempla
 not load, solid buttons per viewport, blocks laid over the top third of a picture (where a card
 would hide a face or a head) or over text (a card under the picture it should hang from, a
 cut-out over a card), cards of one list off its grid (a staircase, a zig-zag, a centered last row) or
-with titles at different depths, MediaPlaceholders that previewed no photo though the project has a Pixabay
-key, and the active system, scheme and primary color. With a key it waits for the previews to
+with titles at different depths, MediaPlaceholders that previewed no photo though the project has a stock
+photo service, and the active system, scheme and primary color. With a service it waits for the previews to
 load, and it keeps the page's storage in `.neus/browser-state.json`, so previews stay cached
 between rounds. Without
 `--url` it runs the project's `dev` script, reads the URL it prints and leaves it running for
@@ -116,6 +134,10 @@ against its inspiration board. `--section <n>` with `--compare` puts the page's 
 the right instead of the top of the page, in `.neus/shots/<route>-compare-<n>-<name>.png`, so a
 section below the hero can be read beside the part of a reference it follows; it leaves
 `.neus/shots/sections/` as the last `--sections` round wrote it. `.neus/` ignores itself in git.
+
+A design session leaves tens of megabytes there. `npx neus-ui clean` stops the dev server and
+deletes `.neus/`; the skill runs it once the reviewer's fixes, the last shot and lint are done,
+and a later round captures again. With `NEUS_KEEP_ARTIFACTS` set it only stops the server.
 
 It uses an installed Chrome, Edge or Chromium (or `--browser <path>`) through
 `playwright-core`, an optional dependency of neus-ui, and never downloads a browser. When it
@@ -167,7 +189,8 @@ backdrop, browser frame or device mockup is never design), side by side (`npx ne
 differ, with design judgment as the gate: no element covering another's text, the header keeping
 its behavior, no element added only to match the lead's count. It records the references it kept (with their authors), the ones it rejected and why,
 and the look and structure it took in `design/inspiration/board.md`; later sessions read the
-board instead of searching again.
+board instead of searching again, and capture its reference URLs again when a round needs to
+compare (the captures are deleted with `.neus/` at delivery).
 
 Captures are references, not assets: they stay in `.neus/`, which git ignores, and never reach
 the page. Dribbble's and Pinterest's terms restrict automated access; the command visits only

@@ -7,14 +7,18 @@ export const COLOR_PATTERN = /^#[0-9a-f]{6}$/i;
 export const BLOCK_START = "<!-- neus-ui:start";
 export const BLOCK_END = "<!-- neus-ui:end -->";
 export const SCHEME_STORAGE_KEY = "neus-color-scheme";
-// Env files a dev server reads; a Pixabay key in one turns on MediaPlaceholder photo previews.
-export const ENV_FILES = [".env", ".env.local", ".env.development", ".env.development.local"];
-export const PIXABAY_KEY_PATTERN = /^\s*(?:export\s+)?([A-Z][A-Z0-9_]*_PIXABAY_KEY)\s*=\s*["']?[^\s"'#]/m;
-// The variable a host exposes to the browser, by framework or by the bundler in its dependencies.
-export const PIXABAY_KEY_VARIABLES = {
-  next: "NEXT_PUBLIC_PIXABAY_KEY", astro: "PUBLIC_PIXABAY_KEY", "@rsbuild/core": "PUBLIC_PIXABAY_KEY", vite: "VITE_PIXABAY_KEY",
+// Stock photo services MediaPlaceholder previews from while a page is designed; init records the choice.
+export const PHOTO_SOURCES = {
+  pixabay: { name: "Pixabay", key: true, hint: "free key, previews cut-outs too", limit: "100 searches a minute per key" },
+  unsplash: { name: "Unsplash", key: true, hint: "free Access Key, 50 searches an hour", limit: "50 searches an hour until Unsplash approves the app" },
+  openverse: { name: "Openverse", key: false, hint: "no key, openly licensed photos", limit: "a daily limit of anonymous searches per address" },
 };
-export const PIXABAY_KEY_FILE = ".env.development.local";
+// Env files a dev server reads; a stock photo key in one turns on MediaPlaceholder photo previews.
+export const ENV_FILES = [".env", ".env.local", ".env.development", ".env.development.local"];
+export const PHOTO_KEY_PATTERN = /^\s*(?:export\s+)?([A-Z][A-Z0-9_]*_(PIXABAY|UNSPLASH)_KEY)\s*=\s*["']?[^\s"'#]/m;
+// The prefix a host exposes to the browser, by framework or by the bundler in its dependencies.
+export const ENV_PREFIXES = { next: "NEXT_PUBLIC_", astro: "PUBLIC_", "@rsbuild/core": "PUBLIC_", vite: "VITE_" };
+export const PHOTO_KEY_FILE = ".env.development.local";
 /** Icon sets the design skill offers, recommended first; the project's dependency records the choice. */
 export const ICON_LIBRARIES = ["@fluentui/react-icons", "@phosphor-icons/react", "lucide-react", "@tabler/icons-react"];
 /** Icon packages already in a project: a name with "icon" or "icons" as a word, plus the known sets that have none. */
@@ -23,11 +27,11 @@ export const ICON_PACKAGES = [
   "lucide-react", "@heroicons/react", "@iconify/react", "@fortawesome/react-fontawesome", "iconoir-react", "react-feather",
   "@remixicon/react", "@hugeicons/react", "@mdi/react", "@primer/octicons-react",
 ];
-// How each variable reaches the browser in development only, so production builds never carry it.
-export const PIXABAY_KEY_EXPRESSIONS = {
-  VITE_PIXABAY_KEY: "import.meta.env.DEV ? import.meta.env.VITE_PIXABAY_KEY : undefined",
-  PUBLIC_PIXABAY_KEY: "import.meta.env.DEV ? import.meta.env.PUBLIC_PIXABAY_KEY : undefined",
-  NEXT_PUBLIC_PIXABAY_KEY: 'process.env.NODE_ENV === "development" ? process.env.NEXT_PUBLIC_PIXABAY_KEY : undefined',
+// How each prefix's variables reach the browser in development only, so production builds never carry them.
+export const DEV_ENV = {
+  VITE_: { dev: "import.meta.env.DEV", env: "import.meta.env" },
+  PUBLIC_: { dev: "import.meta.env.DEV", env: "import.meta.env" },
+  NEXT_PUBLIC_: { dev: 'process.env.NODE_ENV === "development"', env: "process.env" },
 };
 
 // Open-license faces of each system. Apple's SF Pro is proprietary: it uses the system font stack.
@@ -50,6 +54,7 @@ export const COMMANDS = {
   design: { module: "./design.mjs", summary: "Compile the derived system (None mode) into neus.system.css" },
   specimen: { module: "./specimen.mjs", summary: "Write a page that shows every token and component of the active system" },
   inspire: { module: "./inspire.mjs", summary: "Capture design references with their colors and faces into a contact sheet" },
+  clean: { module: "./clean.mjs", summary: "Stop the dev server and delete the captures and screenshots in .neus/" },
 };
 
 // neus-ui design build: the compiled derived system and the root files that should import it.
@@ -67,7 +72,7 @@ export const SHOT_VIEWPORT = { phoneMaxWidth: 480, phoneHeight: 844, height: 900
 // formRowSlackPx: fields in one FormTemplate row may differ by less than a one-line hint.
 // Pictures smaller than pictureMinPx are icons or avatars; a block over coverSharePct of a picture's top third
 // (where faces and heads usually are) is reported.
-// MediaPlaceholder previews search after hydration, often after the network went quiet: with a Pixabay key, a
+// MediaPlaceholder previews search after hydration, often after the network went quiet: with a stock photo service, a
 // shot waits until no frame has gained or loaded a photo for settleMs, at most timeoutMs.
 export const SHOT_PREVIEW_WAIT = { settleMs: 1500, timeoutMs: 15_000 };
 /** Column width of each side of the reference comparison sheet. */

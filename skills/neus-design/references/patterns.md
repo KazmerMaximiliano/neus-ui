@@ -291,7 +291,7 @@ export const LandingPage = ({ onSignup }: { onSignup: (data: FormData) => void }
   `brand` band primary buttons adapt by themselves.
 - A page about people or a place shows them: real pictures, or a
   `MediaPlaceholder` per shot marked `SAMPLE:` (previewing a stock photo when
-  the context prints a `pixabayKey` expression).
+  the context prints a photo preview line).
 - Testimonials the brief asks for are marked `SAMPLE:` and listed in the
   delivery; prices, trials and metrics appear only when the brief gives them.
 - Run `npx neus-ui lint` and the visual loop (`npx neus-ui shot /`) after the first
@@ -317,7 +317,7 @@ inventory).
   media={
     <div className="home-figure">
       <span className="home-figure__arch" aria-hidden="true" />
-      {/* SAMPLE: replace with the client's own cut-out photo. With a preview line, add pixabayKey. */}
+      {/* SAMPLE: replace with the client's own cut-out photo. With a preview line, add the props it names. */}
       <MediaPlaceholder cutout label="<the subject, exactly as shot>" query="<who or what, doing what>" ratio="4 / 5"
         className="home-figure__subject" />
       {/* Each card: an icon from the project's set in a round tile, a title and a line. */}

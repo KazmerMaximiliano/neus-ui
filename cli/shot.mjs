@@ -8,11 +8,11 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 import { parseArgs, stripVTControlCharacters } from "node:util";
 import {
-  BROWSER_PATHS, FRAMEWORK_PORTS, INSPIRATION_IMAGE_TYPES, LOCKFILES, NEUS_DIR, PORT_FALLBACK_AFTER_MS, SHOT_COMPARE_PX,
+  BROWSER_PATHS, FRAMEWORK_PORTS, INSPIRATION_IMAGE_TYPES, LOCKFILES, NEUS_DIR, PHOTO_SOURCES, PORT_FALLBACK_AFTER_MS, SHOT_COMPARE_PX,
   SHOT_LIMITS, SHOT_PREVIEW_WAIT, SHOT_SECTION_MIN_PX, SHOT_SECTION_SELECTOR, SHOT_TIMEOUT_S, SHOT_VIEWPORT, SHOT_WIDTHS,
   SYSTEM_FONT_FAMILIES,
 } from "./neus.consts.mjs";
-import { pixabayKey } from "./context.mjs";
+import { photoPreview } from "./context.mjs";
 import { detectProject, readJson, toPosix } from "./neus.utils.mjs";
 
 const HELP = `Usage: npx neus-ui shot [routes...] [options]
@@ -20,7 +20,7 @@ const HELP = `Usage: npx neus-ui shot [routes...] [options]
 Screenshots each route (default /) full page at every width into ${NEUS_DIR}/shots/ and
 reports horizontal overflow, content cut off by overflow: hidden, console errors, the body text size, fonts
 that did not load, solid buttons per viewport, blocks laid over the top third of a picture or over text, cards
-off their grid or with titles out of line, and MediaPlaceholders that previewed no photo though the project has a Pixabay key. Without --url it starts the
+off their grid or with titles out of line, and MediaPlaceholders that previewed no photo though the project has a stock photo service. Without --url it starts the
 project's dev script and leaves it running for the next round. --sections also cuts every top-level block of the page
 (header, each section, footer) into its own picture, so each one can be read at full size.
 
@@ -212,7 +212,7 @@ const devServer = async (root, url, timeoutMs) => {
   throw new Error(`The dev server did not answer within ${timeoutMs / 1000} s:\n${logTail(logFile)}\nPass --url to use a running server.`);
 };
 
-const stopServer = (root) => {
+export const stopServer = (root) => {
   const stateFile = path.join(root, NEUS_DIR, "dev.json");
   const state = readJson(stateFile);
   if (!state) return "No dev server started by neus-ui shot is running.";
@@ -530,8 +530,8 @@ export const shoot = async ({ chromium, executablePath, url, routes, widths, out
     mkdirSync(sectionDir, { recursive: true });
   }
   const browser = await chromium.launch({ executablePath, headless: true });
-  // One stored profile across runs keeps the page's localStorage: MediaPlaceholder's Pixabay answers stay cached
-  // for 24 hours, so every round shows the same photos and the key stays under its 100 searches a minute.
+  // One stored profile across runs keeps the page's localStorage: MediaPlaceholder's stock photo answers stay cached
+  // for 24 hours, so every round shows the same photos and the searches stay under the service's limit.
   const context = await browser.newContext({ deviceScaleFactor: 1, ...(storage && existsSync(storage) && { storageState: storage }) });
   const pages = [];
   // --section: the block of the first route at the widest width that goes beside the reference.
@@ -590,7 +590,7 @@ export const shoot = async ({ chromium, executablePath, url, routes, widths, out
 };
 
 /** Human-readable problems found in the measured pages. */
-export const problems = (pages, { pixabayKey } = {}) => pages.flatMap(({
+export const problems = (pages, { photos } = {}) => pages.flatMap(({
   route, width, overflow, clipped, unevenForms = [], misalignedTitles = [], offGridCards = [], coveredPictures = [], coveredText = [], previews, consoleErrors, bodyFontPx, missingFonts,
   solidCtas,
 }) => {
@@ -610,9 +610,10 @@ export const problems = (pages, { pixabayKey } = {}) => pages.flatMap(({
       `"${picture}"; open the shot and move it if it hides a face, a head or the product`),
     ...coveredText.map(({ text, cover }) => `${at}: "${cover}" is painted over the text "${text}"; keep every text whole: ` +
       "move the block, or raise the card that should lie on top (position: relative and a z-index)"),
-    pixabayKey && previews?.frames && !previews.loaded && `${at}: none of the ${previews.frames} MediaPlaceholders previewed a photo, ` +
-      `though ${pixabayKey} holds a Pixabay key: restart a dev server started before the key (npx neus-ui shot --stop); ` +
-      "a 429 in the console means more than 100 searches a minute",
+    photos && previews?.frames && !previews.loaded && `${at}: none of the ${previews.frames} MediaPlaceholders previewed a photo, ` +
+      `though the project previews from ${PHOTO_SOURCES[photos.source].name}${photos.file ? ` (key in ${photos.file})` : ""}: ` +
+      "restart a dev server started before the key (npx neus-ui shot --stop), and check the frames carry the props " +
+      `npx neus-ui context names; a 429 in the console means more than ${PHOTO_SOURCES[photos.source].limit}`,
     consoleErrors.length && `${at}: ${consoleErrors.length} console error(s), first: ${consoleErrors[0]}`,
     bodyFontPx !== null && bodyFontPx < SHOT_LIMITS.bodyFontPx &&
       `${at}: body text at ${bodyFontPx}px (minimum ${SHOT_LIMITS.bodyFontPx}px)`,
@@ -694,11 +695,11 @@ export const run = async (argv, root = process.cwd()) => {
     return 2;
   }
   const server = await devServer(root, values.url, timeout * 1000);
-  const key = pixabayKey(root);
+  const preview = photoPreview(root);
   const pages = await shoot({
     chromium, executablePath, url: server.url, routes: positionals.length ? positionals : ["/"], widths,
     outDir: path.join(neusDir(root), "shots"), compare: values.compare, frame, section, storage: path.join(neusDir(root), "browser-state.json"),
-    previews: key.works, sections: values.sections,
+    previews: preview.works, sections: values.sections,
   });
   const report = {
     url: server.url,
@@ -707,7 +708,7 @@ export const run = async (argv, root = process.cwd()) => {
       ...page, file: toPosix(path.relative(root, page.file)), ...(page.compare && { compare: toPosix(path.relative(root, page.compare)) }),
       ...(page.sections && { sections: page.sections.map((section) => ({ ...section, file: toPosix(path.relative(root, section.file)) })) }),
     })),
-    problems: problems(pages, { pixabayKey: key.works ? key.file : undefined }),
+    problems: problems(pages, { photos: preview.works ? preview : undefined }),
   };
   process.stdout.write(`${values.json ? JSON.stringify(report, null, 2) : formatReport(report, server)}\n`);
   return 0;

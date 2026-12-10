@@ -144,8 +144,8 @@ Any web host that renders React to the DOM works the same way once you know how 
 
 `npx neus-ui init` asks how the project renders when it does not recognize the host, writes
 its client files in the folder of the client code (`--source <dir>` when it guesses wrong) and
-prints the wiring against the file or template that renders `<html>`. A Pixabay key for photo
-previews uses the prefix the host exposes to the browser. React Native renders no DOM, so
+prints the wiring against the file or template that renders `<html>`. A stock photo key for
+previews (`init --photos`) uses the prefix the host exposes to the browser. React Native renders no DOM, so
 Neus UI does not apply there.
 
 ## Dark mode before paint

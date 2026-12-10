@@ -198,9 +198,14 @@ describe.skipIf(!executablePath)("neus-ui shot in a browser", () => {
     expect(result.previews).toEqual({ frames: 1, loaded: 0 });
     expect(result.theme).toEqual({ designSystem: "neus", colorScheme: "light", primary: "#283593", font: "sans-serif" });
     expect(problems([result])).toHaveLength(11);
-    expect(problems([result], { pixabayKey: ".env.development.local" })).toContain("/ at 390px: none of the 1 MediaPlaceholders " +
-      "previewed a photo, though .env.development.local holds a Pixabay key: restart a dev server started before the key " +
-      "(npx neus-ui shot --stop); a 429 in the console means more than 100 searches a minute");
+    expect(problems([result], { photos: { source: "pixabay", file: ".env.development.local" } })).toContain("/ at 390px: none of the " +
+      "1 MediaPlaceholders previewed a photo, though the project previews from Pixabay (key in .env.development.local): restart a " +
+      "dev server started before the key (npx neus-ui shot --stop), and check the frames carry the props npx neus-ui context " +
+      "names; a 429 in the console means more than 100 searches a minute per key");
+    expect(problems([result], { photos: { source: "openverse" } })).toContain("/ at 390px: none of the 1 MediaPlaceholders " +
+      "previewed a photo, though the project previews from Openverse: restart a dev server started before the key (npx neus-ui " +
+      "shot --stop), and check the frames carry the props npx neus-ui context names; a 429 in the console means more than a " +
+      "daily limit of anonymous searches per address");
     expect(problems([result])).toContain('/ at 390px: "Open until 20:00" covers 50% of the top third of the picture "Person at a desk"; ' +
       "open the shot and move it if it hides a face, a head or the product");
     expect(problems([result])).toContain(

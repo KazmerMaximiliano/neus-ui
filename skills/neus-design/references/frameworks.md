@@ -163,10 +163,10 @@ the mode by how the host renders, not by its name:
 - Links: pass the host's link component as `linkComponent`, wrapped as in
   `spa` when it takes `to` instead of `href`; plain `href` links when every
   navigation loads a new page.
-- Browser environment variables carry the host's prefix. `npx neus-ui context`
-  names the Pixabay variable when it knows the host; otherwise use the host's
-  prefix in an env file the host loads in development, and read it in
-  development only.
+- Browser environment variables carry the host's prefix. `npx neus-ui init`
+  writes a stock photo key under it and `npx neus-ui context` names the
+  variable when it knows the host; otherwise use the host's prefix in an env
+  file the host loads in development, and read it in development only.
 - Verify with the host's type check and build. When its `dev` script does
   not serve the pages (an app server runs beside Vite), start that server
   and run `npx neus-ui shot --url <origin>`.

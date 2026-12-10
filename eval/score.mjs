@@ -275,6 +275,7 @@ export const autoAnswers = (questions, { likeness = 3, pixabay: hasKey = false }
 
 export const processChecks = (events, {
   brief, variant, agent = "claude", used = [], brand = null, language = LANGUAGE, inspire = false, sectionPictures = null, helperReads = [],
+  clean = false,
 }) => {
   const indexed = events.map((event, index) => ({ ...event, index }));
   const bash = (pattern) => indexed.filter((event) => event.kind === "bash" && pattern.test(event.cmd));
@@ -406,6 +407,10 @@ export const processChecks = (events, {
     reviewer: full ? check(Boolean(reviewer) && reviewer.finished !== false, reviewer ? `finished: ${reviewer.finished ?? "unknown"}` : "not invoked")
       : check(null, reviewer ? "ran" : "skipped"),
     interventions: check(interventions === 0, String(interventions)),
+    // Kits with neus-ui clean: the session ends with it, after its last page shot.
+    clean: clean ? check(last(bash(/neus-ui clean\b/)) > last(pageShots),
+      last(bash(/neus-ui clean\b/)) > last(pageShots) ? "" : bash(/neus-ui clean\b/).length ? "before the last shot" : "never ran")
+      : check(null),
     language: check(!languageAsked && String(language ?? LANGUAGE).startsWith(LANGUAGE), `asked: ${languageAsked}, config: ${language ?? "unset"}`),
   };
   const toolCounts = {};
@@ -543,6 +548,7 @@ const capture = (project, { brief: id, variant, label, url, agent = "claude", tr
 
 // Process checks from the transcript copied into the run folder.
 const processOf = (dir, transcript, { brief, variant, agent, brand, language, project, inspire }) => {
+  const clean = existsSync(path.join(project, "node_modules/neus-ui/cli/clean.mjs"));
   const subagentDir = path.join(dir, "transcript/subagents");
   const subagents = existsSync(subagentDir)
     ? readdirSync(subagentDir).filter((name) => name.endsWith(".meta.json")).map((name) => readJson(path.join(subagentDir, name)))
@@ -560,7 +566,8 @@ const processOf = (dir, transcript, { brief, variant, agent, brand, language, pr
     .flatMap((name) => readJsonl(path.join(subagentDir, name)).flatMap((entry) => entry.type === "assistant" ? entry.message?.content ?? [] : []))
     .filter((block) => block.type === "tool_use" && block.name === "Read").map((block) => block.input?.file_path ?? "") : [];
   return {
-    transcript, ...processChecks(events, { brief, variant, agent, used, brand, language, inspire, sectionPictures, helperReads }), tokens, minutes,
+    transcript, ...processChecks(events, { brief, variant, agent, used, brand, language, inspire, sectionPictures, helperReads, clean }),
+    tokens, minutes,
   };
 };
 const processLine = ({ checks }) => `${passed(checks).filter(({ pass }) => pass).length}/${passed(checks).length}`;
@@ -959,7 +966,7 @@ const compareRuns = (runs, against) => {
 const newestIn = (dir) => readdirSync(dir, { recursive: true, withFileTypes: true })
   .filter((entry) => entry.isFile()).reduce((newest, entry) => Math.max(newest, statSync(path.join(entry.parentPath, entry.name)).mtimeMs), 0);
 
-const prepare = (target, { label, agent = "claude", kit, quiet = false }) => {
+const prepare = (target, { label, agent = "claude", kit, quiet = false, photos }) => {
   const runIds = SUITES[target] ?? [target];
   // --kit installs an earlier pack (the kit before a change); otherwise the tarball must hold the skills as they are now.
   const tarball = kit ? path.resolve(kit) : path.join(REPO, `neus-ui-${VERSION}.tgz`);
@@ -980,7 +987,9 @@ const prepare = (target, { label, agent = "claude", kit, quiet = false }) => {
     // create-vite reads an absolute path as relative to its working directory: pass the name.
     execFileSync("pnpm", ["create", "vite", name, "--template", "react-ts", "--no-interactive"], { cwd: path.dirname(dir), stdio: "ignore" });
     execFileSync("pnpm", ["add", tarball], { cwd: dir, stdio: "ignore" });
-    neus(dir, ["init", "--yes", "--system", variant === "brand" ? "neus" : "none", "--language", LANGUAGE, "--agents", agent]);
+    // --photos: init writes the key it reads from NEUS_PHOTOS_KEY, as a user who set one up would.
+    neus(dir, ["init", "--yes", "--system", variant === "brand" ? "neus" : "none", "--language", LANGUAGE, "--agents", agent,
+      ...(photos ? ["--photos", photos] : [])]);
     const prompt = `${agent === "codex" ? "$neus-design" : "/neus-design"} ${brief.body}`;
     // Beside the project, not in it: the session must not find it.
     writeFileSync(`${dir}.prompt.md`, `${prompt}\n`);
@@ -989,7 +998,7 @@ const prepare = (target, { label, agent = "claude", kit, quiet = false }) => {
   if (quiet) return steps;
   if (steps.length === 1 && process.platform === "darwin") execFileSync("pbcopy", { input: steps[0].prompt });
   for (const { dir, prompt, capture: captureCommand } of steps) {
-    process.stdout.write(`\n## ${path.basename(dir)}\n\n1. cd ${dir} && ${agent === "codex" ? "codex --search" : "claude --setting-sources project,local"}\n` +
+    process.stdout.write(`\n## ${path.basename(dir)}\n\n1. cd ${dir} && NEUS_KEEP_ARTIFACTS=1 ${agent === "codex" ? "codex --search" : "claude --setting-sources project,local"}\n` +
       `2. Paste the prompt in ${dir}.prompt.md${steps.length === 1 && process.platform === "darwin" ? " (already in the clipboard)" : " (pbcopy < it on macOS)"}:\n\n${prompt}\n\n` +
       "3. Answer the recommended option every time; for facts the brief lacks, leave them out. Allow the web searches and\n" +
       "   npx neus-ui inspire when the agent asks for permission; that is not an intervention.\n" +
@@ -1036,7 +1045,8 @@ const session = async (dir, prompt, { likeness, budget, pixabay }) => {
           ...(state.sessionId ? { resume: state.sessionId } : {}), stderr: (data) => appendFileSync(logFile, data),
           // The SDK defers the Agent tool behind tool search, where an interactive session loads it, and sessions that
           // search for it by keywords never find it: the reviewer is skipped. Load every tool up front instead.
-          env: { ...process.env, ENABLE_TOOL_SEARCH: "false" },
+          // neus-ui clean keeps .neus/ for capture, which reads the captures and the section pictures.
+          env: { ...process.env, ENABLE_TOOL_SEARCH: "false", NEUS_KEEP_ARTIFACTS: "1" },
         },
       })) {
         if (message.type === "system" && message.subtype === "init") state.sessionId ??= message.session_id;
@@ -1069,10 +1079,10 @@ const session = async (dir, prompt, { likeness, budget, pixabay }) => {
 };
 
 const run = async (target, { label, kit, likeness = "3", budget = "60" }) => {
-  // PIXABAY_KEY in the environment: the project gets it before the session, as a user who already had one.
+  // PIXABAY_KEY in the environment: init sets Pixabay up with it before the session, as a user who already had one.
   const key = process.env.PIXABAY_KEY?.trim();
-  for (const { dir, prompt, id, variant } of prepare(target, { label, kit, quiet: true })) {
-    if (key) appendFileSync(path.join(dir, ".env.development.local"), `VITE_PIXABAY_KEY=${key}\n`);
+  if (key) process.env.NEUS_PHOTOS_KEY = key;
+  for (const { dir, prompt, id, variant } of prepare(target, { label, kit, quiet: true, photos: key ? "pixabay" : undefined })) {
     process.stdout.write(`Running ${path.relative(REPO, dir)} (log in ${path.relative(REPO, dir)}.log)…\n`);
     const result = await session(dir, prompt, { likeness: Number(likeness), budget: Number(budget), pixabay: Boolean(key) });
     capture(dir, { brief: id, variant, label, transcript: result.transcript });
@@ -1359,6 +1369,12 @@ const selftest = () => {
   const sectionPictures = ["index-1440-01-header.png", "index-390-01-header.png"];
   const result = processChecks(events, { brief, variant: "brand", used: ["Hero", "CardHeader"], brand: "Sage", inspire: true,
     sectionPictures, helperReads: ["/p/.neus/shots/sections/index-390-01-header.png"] });
+  assert.equal(result.checks.clean.pass, null);
+  const withClean = (extra) => processChecks(claudeEvents([...lines, ...extra]).events,
+    { brief, variant: "brand", used: ["Hero", "CardHeader"], brand: "Sage", inspire: true, clean: true }).checks.clean;
+  assert.equal(withClean([]).detail, "never ran");
+  assert.equal(withClean([tool("Bash", { command: "npx neus-ui clean" })]).pass, true);
+  assert.equal(withClean([tool("Bash", { command: "npx neus-ui clean" }), tool("Bash", { command: "npx neus-ui shot /" })]).detail, "before the last shot");
   const failing = Object.entries(result.checks).filter(([, { pass }]) => pass === false).map(([name]) => name);
   assert.deepEqual(failing, []);
   assert.equal(result.mode, "full");

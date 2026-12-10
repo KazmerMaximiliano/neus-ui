@@ -50,6 +50,7 @@ building, and checks its work with the commands below.
 | `npx neus-ui lint` | Contract breaks (P0), raw elements a component replaces, component coverage |
 | `npx neus-ui inspire <url\|file>...` | Design references captured with their colors and faces on one contact sheet |
 | `npx neus-ui shot <route>` | Screenshots at 1440 and 390 px with the problems measured |
+| `npx neus-ui clean` | Stop the dev server and delete the captures and screenshots in `.neus/` |
 | `npx neus-ui design build` · `npx neus-ui specimen` | None mode: compile the derived system; preview it |
 
 ## Documentation

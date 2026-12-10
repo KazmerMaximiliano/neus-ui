@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { contextFor, pixabayKey } from "./context.mjs";
+import { contextFor, photoPreview } from "./context.mjs";
 import { docsFor, guideNames } from "./docs.mjs";
 import { markdownSection } from "./neus.utils.mjs";
 
@@ -53,52 +53,62 @@ describe("neus-ui context", () => {
     expect(contextFor(project({ brand: "Forest and cream: #1f5130, cream ground, Fraunces" }))).toContain("Brand: Forest and cream");
   });
 
-  it("names a Pixabay key for photo previews without printing its value", () => {
-    const text = contextFor(project({}, { ".env.development.local": "VITE_PIXABAY_KEY=abc123secret\n" }));
-    expect(text).toContain("Photo preview: VITE_PIXABAY_KEY in .env.development.local.");
-    expect(text).toContain("pixabayKey={import.meta.env.DEV ? import.meta.env.VITE_PIXABAY_KEY : undefined}");
+  it("names the photo service and the variable of its key without printing the key", () => {
+    const text = contextFor(project({ photos: "pixabay" }, { ".env.development.local": "VITE_PIXABAY_KEY=abc123secret\n" }));
+    expect(text).toContain("Photo preview: Pixabay, VITE_PIXABAY_KEY in .env.development.local. Give each MediaPlaceholder " +
+      'photoSource="pixabay" photoKey={import.meta.env.DEV ? import.meta.env.VITE_PIXABAY_KEY : undefined} and a two- or ' +
+      "three-word query in the page's language.");
     expect(text).not.toContain("abc123secret");
-    expect(contextFor(project({ framework: "next" }, { ".env": "export NEXT_PUBLIC_PIXABAY_KEY=\"x\"" })))
-      .toContain('process.env.NODE_ENV === "development" ? process.env.NEXT_PUBLIC_PIXABAY_KEY');
+    expect(text).not.toContain("cut-outs");
+    // A project set up before init asked for a service: the key names it.
+    expect(contextFor(project({ framework: "next" }, { ".env": "export NEXT_PUBLIC_UNSPLASH_KEY=\"x\"" })))
+      .toContain('photoSource="unsplash" photoKey={process.env.NODE_ENV === "development" ? process.env.NEXT_PUBLIC_UNSPLASH_KEY ' +
+        ": undefined} and a two- or three-word query in the page's language. Only Pixabay previews cut-outs");
     expect(contextFor(project({}, { ".env": "VITE_PIXABAY_KEY=\n# PUBLIC_PIXABAY_KEY=x" }))).not.toContain("Photo preview");
     expect(contextFor(project({}))).not.toContain("Photo preview");
     expect(contextFor(project({ framework: "react" }, { ".env.development": "GATSBY_PIXABAY_KEY=x" })))
-      .toContain("Photo preview: GATSBY_PIXABAY_KEY in .env.development. Give each MediaPlaceholder a pixabayKey that reads GATSBY_PIXABAY_KEY");
+      .toContain("Photo preview: Pixabay, GATSBY_PIXABAY_KEY in .env.development. Give each MediaPlaceholder " +
+        'photoSource="pixabay" and a photoKey that reads GATSBY_PIXABAY_KEY');
   });
 
-  it("prefers the host's own variable and names a key the host cannot read", () => {
-    const both = project({ framework: "next" }, { ".env": "VITE_PIXABAY_KEY=a", ".env.local": "NEXT_PUBLIC_PIXABAY_KEY=b" });
-    expect(pixabayKey(both)).toEqual({ expected: "NEXT_PUBLIC_PIXABAY_KEY", file: ".env.local", name: "NEXT_PUBLIC_PIXABAY_KEY", works: true });
+  it("gates Openverse, which needs no key, by the development flag", () => {
+    expect(contextFor(project({ photos: "openverse" })))
+      .toContain('Photo preview: Openverse, no key. Give each MediaPlaceholder photoSource={import.meta.env.DEV ? "openverse" : ' +
+        "undefined} and a two- or three-word query in English");
+    expect(contextFor(project({ photos: "openverse", framework: "react" })))
+      .toContain('photoSource="openverse" in development only');
+  });
+
+  it("prefers the host's own variable, names a key the host cannot read and a service without its key", () => {
+    const both = project({ framework: "next", photos: "pixabay" }, { ".env": "VITE_PIXABAY_KEY=a", ".env.local": "NEXT_PUBLIC_PIXABAY_KEY=b" });
+    expect(photoPreview(both)).toEqual({
+      source: "pixabay", prefix: "NEXT_PUBLIC_", expected: "NEXT_PUBLIC_PIXABAY_KEY", file: ".env.local", name: "NEXT_PUBLIC_PIXABAY_KEY", works: true,
+    });
     const astro = project({ framework: "astro" }, { ".env": "OTHER=1\nVITE_PIXABAY_KEY=abc123secret\n" });
-    expect(pixabayKey(astro).works).toBe(false);
+    expect(photoPreview(astro).works).toBe(false);
     const text = contextFor(astro);
     expect(text).toContain("Photo preview: wrong variable. .env holds VITE_PIXABAY_KEY, but this host only exposes PUBLIC_PIXABAY_KEY to the browser: " +
       "rename the variable to PUBLIC_PIXABAY_KEY and keep its value");
     expect(text).not.toContain("abc123secret");
+    expect(contextFor(project({ photos: "unsplash" }, { ".env": "VITE_PIXABAY_KEY=x" })))
+      .toContain("Photo preview: Unsplash is set, but no env file holds VITE_UNSPLASH_KEY: the user runs npx neus-ui init again");
+    // init recorded no service: a leftover key previews nothing.
+    expect(contextFor(project({ photos: null }, { ".env": "VITE_PIXABAY_KEY=x" }))).not.toContain("Photo preview");
   });
 
-  it("tells a public page without a key where the framework's Pixabay variable goes", () => {
+  it("tells a public page without a service that init sets one, never to ask for a key", () => {
     expect(contextFor(project({}), "page"))
-      .toContain("Photo preview: off. A Pixabay key previews photos and cut-outs in every MediaPlaceholder: offer it in the pictures " +
-        "question, then add VITE_PIXABAY_KEY=<key> to .env.development.local (create the file or append the line; never replace its " +
-        "other lines) and check that .gitignore covers it.");
-    expect(contextFor(project({ framework: "astro" }), "page")).toContain("add PUBLIC_PIXABAY_KEY=<key>");
-    expect(contextFor(project({ framework: "next" }), "page")).toContain("add NEXT_PUBLIC_PIXABAY_KEY=<key>");
-    const rsbuild = { "package.json": JSON.stringify({ devDependencies: { "@rsbuild/core": "1" } }) };
-    expect(contextFor(project({ framework: "react" }, rsbuild), "page")).toContain("add PUBLIC_PIXABAY_KEY=<key>");
-    expect(contextFor(project({ framework: "react" }), "page"))
-      .toContain("add <PREFIX>_PIXABAY_KEY=<key>, with the prefix this host exposes to the browser");
+      .toContain("Photo preview: off. MediaPlaceholders stay labelled frames, and the user's own photos always come first. " +
+        "Never ask for a stock photo service or key: npx neus-ui init sets one.");
+    expect(contextFor(project({}), "app")).not.toContain("Photo preview");
   });
 
   it("asks git whether it ignores the key's file", () => {
-    const repo = (files) => {
-      const root = project({}, files);
+    const repo = (files, config = { photos: "pixabay" }) => {
+      const root = project(config, files);
       execFileSync("git", ["init", "-q"], { cwd: root });
       return root;
     };
-    expect(contextFor(repo({ ".gitignore": "*.local\n" }), "page")).toContain("never replace its other lines); git already ignores it.");
-    expect(contextFor(repo({}), "page"))
-      .toContain("never replace its other lines) and add .env.development.local to .gitignore: git does not ignore it now.");
     expect(contextFor(repo({ ".env": "VITE_PIXABAY_KEY=x" })))
       .toContain("Git does not ignore .env, or already tracks it: add it to .gitignore, and tell the user when git tracks it.");
     expect(contextFor(repo({ ".gitignore": ".env\n", ".env": "VITE_PIXABAY_KEY=x" }))).not.toContain("Git does not ignore");

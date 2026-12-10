@@ -61,8 +61,11 @@ Compare a smoke label with the previous one through `summary --against`.
 3. Start the agent without your user plugins and hooks, so only the kit shapes the result:
 
    ```bash
-   cd ../neus-eval/v2.16/05-brand && claude --setting-sources project,local
+   cd ../neus-eval-runs/v2.16/05-brand && NEUS_KEEP_ARTIFACTS=1 claude --setting-sources project,local
    ```
+
+   `NEUS_KEEP_ARTIFACTS=1` makes the skill's closing `npx neus-ui clean` keep `.neus/`, which
+   `capture` reads (the reference captures and the section pictures).
 
    Paste the prompt (`/neus-design` and the brief), without adding instructions. Answer every
    question with the recommended option (first in each list); for pictures choose placeholders,
@@ -105,8 +108,8 @@ The session runs Opus 5.5 at high effort with the project's settings only (no us
 hooks), allows every tool, and answers each question the way the manual runs do: the recommended
 option, placeholders for pictures, leaving out facts the brief lacks, and the likeness level
 `--likeness` names (3 by default; the closest level offered when that one is not). With a Pixabay
-key in `PIXABAY_KEY`, each project gets it in `.env.development.local` before the session, as a user
-who already has one, and the pictures question takes its recommended option; the key is never
+key in `PIXABAY_KEY`, `prepare` runs `init --photos pixabay` with it (through `NEUS_PHOTOS_KEY`), as a
+user who set previews up, so a kit from before `init --photos` cannot take it; the key is never
 written to `metrics.json`, which only records that previews were on. When the session
 stops before a page shot it is continued once with "Go on with your recommendation", which the
 process checks count as an intervention. `--budget` caps its estimated cost in US dollars (60 by

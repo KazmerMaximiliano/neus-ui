@@ -107,8 +107,22 @@ breaking change.
   without the frame, so a page can set a subject over a shape or let it break out of one.
 - `Hero` `children`: content after the note in the text column, such as a row of figures or
   avatars beside a reviews link.
+- `MediaPlaceholder` previews from Unsplash and Openverse besides Pixabay: `photoSource`
+  (`"pixabay" | "unsplash" | "openverse"`) and `photoKey`, with `pixabayKey` still the same as
+  `photoSource="pixabay"`. Openverse needs no key; only Pixabay previews `cutout` frames.
+- `npx neus-ui init` sets the stock photo service for previews: a question (or `--photos
+  <pixabay|unsplash|openverse|none>`), the key asked without echo or read from `NEUS_PHOTOS_KEY`,
+  written under the host's browser variable in `.env.development.local` (that line only) and
+  git-ignored. `neus.config.json` records the service in `photos`, never the key.
+- `npx neus-ui clean` stops the dev server `neus-ui shot` started and deletes `.neus/` (reference
+  captures, screenshots, comparisons, logs); neus-design runs it at delivery, once every check is
+  done. `NEUS_KEEP_ARTIFACTS` keeps the files.
 
 ### Changed
+
+- neus-design no longer asks for a Pixabay key in its questions: `npx neus-ui context` names the
+  service init set and the props each placeholder takes, and says to run init when previews are
+  off. The user's own photos stay the first source.
 
 - `MediaPlaceholder` never previews one photo in two frames: each takes the best match no other
   frame shows, from the ten Pixabay returns, and a frame whose matches are all taken keeps its

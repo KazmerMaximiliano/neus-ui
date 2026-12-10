@@ -48,8 +48,8 @@ TestimonialList, CallToAction) and `labels` (SiteHeader); Spinner `variant` (`ri
 Progress `size`, `showValue` and `valueText`; Skeleton `variant`, `lines`, `width` and
 `height`; ToastProvider `placement`, `max` and `duration`, and each toast's `status`,
 `duration` and `live`; MediaPlaceholder `ratio`,
-`query`, `pixabayKey` (a stock photo preview during design, only through the
-expression `npx neus-ui context` prints) and `cutout` (a subject with a transparent
+`query`, `photoSource` and `photoKey` (a stock photo preview during design, only through
+the props `npx neus-ui context` prints) and `cutout` (a subject with a transparent
 background, previewed whole over a shape the page draws). One solid primary action per view; the rest use
 `secondary`, `tonal`, `outlined` or `text`.
 

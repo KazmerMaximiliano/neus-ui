@@ -70,8 +70,8 @@ Run from the project root:
 1. `npx neus-ui context` (`npx neus-ui context --for page` for a landing or
    marketing page): the active system's identity and do's and don'ts, the
    key tokens, the component catalog and the need → component table below,
-   plus a photo preview line (the expression to pass when the project has a
-   Pixabay key, or, for a page without one, where a key would go) and the
+   plus a photo preview line (the stock photo service `npx neus-ui init` set
+   and the props each placeholder takes, or that the preview is off) and the
    icon packages the project depends on, or that it has none.
 2. `npx neus-ui docs <Name>` for every component you will use, layout and
    text primitives (`Stack`, `Grid`, `Text`) included: usage, behavior, props
@@ -218,22 +218,14 @@ Choose the questions that change the result:
   takes a preview per option (`preview` in Claude Code), give each one a
   sketch in text of its hero and its sections in order, from the board's
   sketches.
-- **Pictures**, for a public page: real photos the user can supply, or
-  placeholders (`MediaPlaceholder`) labelled with the shot to replace later.
-  When `npx neus-ui context --for page` says "Photo preview: off", add an
-  option to preview them with Pixabay photos: the user types a free Pixabay API key
-  (pixabay.com/api/docs) in the free-text answer, and every placeholder
-  previews a stock photo, or a cut-out with a transparent background, while
-  the page is designed. Recommend it when the composition relies on photos
-  or cut-outs. With a key, add the line the context names to the file it
-  names: create the file or append the line, never replace its other lines.
-  Add that file to `.gitignore` when the context says git does not ignore
-  it, never repeat the key in the chat, the spec or the code, run the
-  context again and restart a dev server that was already running
-  (`npx neus-ui shot --stop`). When the context says a key is under a
+- **Pictures**, for a public page: real photos the user can supply, always
+  the first source (they replace every frame they cover), or placeholders
+  (`MediaPlaceholder`) labelled with the shot to replace later. When the
+  context prints a photo preview line, the placeholders preview stock photos
+  from that service while the page is designed. Never ask for a stock photo
+  service or key: `npx neus-ui init` sets them, and the key never appears in
+  the chat, the spec or the code. When the context says a key is under a
   variable the host cannot read, rename the variable and keep its value.
-  A user who picks the option without typing a key is asked for it once,
-  with pasting the key first and recommended.
 - **Icons**, only when `npx neus-ui context` says the project has no icon
   package and its code has no icon components of its own:
   `@fluentui/react-icons` first and recommended (Fluent: regular and filled
@@ -336,7 +328,7 @@ component's guide.
 | Plans and prices | `PricingTable` of `PricingCard`s (`featured`, `badge`); prices only from the brief |
 | Group of items (steps, people, places) | `Card as="li"` + `CardHeader` + `CardContent` in `Grid as="ul"`; one widget or summary: `Card` |
 | Icon or brand mark | The project's icon set (`npx neus-ui context` names it): the rendered icon in slots (`FeatureItem icon`, a Card, a Button's content), the component itself in `IconButton icon` and Sidebar items; never emoji |
-| Picture the project lacks | `MediaPlaceholder` (`label` names the shot, marked `SAMPLE:`; with a photo preview line, `pixabayKey` and a short `query`; `cutout` for a subject set over a shape) |
+| Picture the project lacks | `MediaPlaceholder` (`label` names the shot, marked `SAMPLE:`; with a photo preview line, the props it names and a short `query`; `cutout` for a subject set over a shape) |
 | The product's own interface on its page | Compose a working slice of it from neus components (`Card` with its real fields, results or records), marked `SAMPLE:`; never a `MediaPlaceholder` |
 | Form | `<form>` + `FormTemplate` + fields, in a `Card` on public pages; `className="form-template__full"` on a field that needs the row |
 | Text field | `Input`; several lines: `Textarea` (`rows`; `autoResize` with `maxRows`) |
@@ -434,9 +426,13 @@ Never claim a check you did not run.
 
 ## Phase 6: deliver
 
-First stop the dev server `neus-ui shot` started: `npx neus-ui shot --stop`
-(it never stops a server the user started; when it prints the framework's own
-stop command, run that too). Then summarize: files created or changed, how to
+When every task is done (the reviewer's fixes, the last shot and lint), run
+`npx neus-ui clean`: it stops the dev server `neus-ui shot` started (never a
+server the user started; when it prints the framework's own stop command, run
+that too) and deletes `.neus/`, the captures, screenshots and logs the session
+left. Never before the last check: a later round captures again. Then summarize
+(on a page whose placeholders preview nothing, one line saying `npx neus-ui init`
+can set a stock photo service): files created or changed, how to
 open the result (the project's dev command and the route's URL), the design decisions and their source (system
 DESIGN.md, spec, inspiration board and its references, dealt composition, or assumption),
 the `SAMPLE:` content to replace, lint coverage, audit and screenshot results, and anything

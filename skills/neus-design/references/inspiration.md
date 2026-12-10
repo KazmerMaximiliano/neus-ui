@@ -16,7 +16,10 @@ the lead by giving up design judgment ("Judgment over likeness"). Gather them
 before the brand and the
 brief (SKILL.md, Phase 1), when `brand` is `null`, in None mode, or when the
 user asks for inspiration or a new brand. With a recorded brand, read
-`design/inspiration/board.md` instead of searching again.
+`design/inspiration/board.md` instead of searching again. Its captures are
+gone after a delivery (`npx neus-ui clean` deletes `.neus/`): when a round
+needs to compare, capture the board's reference URLs again with
+`npx neus-ui inspire <urls>`, with no new search, and use the new file names.
 
 ## Modes
 

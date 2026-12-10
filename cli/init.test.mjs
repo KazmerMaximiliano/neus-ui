@@ -145,6 +145,47 @@ describe("neus-ui init flags", () => {
     init(older, "--agents", "codex");
     expect(JSON.parse(read(older, "neus.config.json")).paths).toEqual({ source: "src", styles: "styles" });
   });
+
+  it("records the photo service and writes its key from NEUS_PHOTOS_KEY to the env file, never to the config or the output", () => {
+    const root = project({ devDependencies: { vite: "8" } }, ["src"]);
+    execFileSync("git", ["init", "-q"], { cwd: root });
+    writeFileSync(path.join(root, ".env.development.local"), "OTHER=1");
+    const withKey = (...args) => spawnSync(process.execPath, [path.resolve("cli/neus-ui.mjs"), "init", "--yes", "--agents", "codex", ...args],
+      { cwd: root, encoding: "utf8", env: { ...process.env, NEUS_PHOTOS_KEY: "secret-1" } });
+
+    const first = withKey("--photos", "unsplash");
+    expect(first.status).toBe(0);
+    expect(first.stdout).toContain("Photo previews: Unsplash · VITE_UNSPLASH_KEY in .env.development.local (added to .gitignore)");
+    expect(first.stdout).not.toContain("secret-1");
+    expect(read(root, ".env.development.local")).toBe("OTHER=1\nVITE_UNSPLASH_KEY=secret-1\n");
+    expect(read(root, ".gitignore")).toBe(".env.development.local\n");
+    expect(read(root, "neus.config.json")).not.toContain("secret");
+    expect(JSON.parse(read(root, "neus.config.json")).photos).toBe("unsplash");
+
+    // A rerun replaces the key's line only; one without a key keeps the service and the key.
+    const again = spawnSync(process.execPath, [path.resolve("cli/neus-ui.mjs"), "init", "--yes", "--photos", "unsplash"],
+      { cwd: root, encoding: "utf8", env: { ...process.env, NEUS_PHOTOS_KEY: "secret-2" } });
+    expect(again.stdout).toContain("(git ignores it)");
+    expect(read(root, ".env.development.local")).toBe("OTHER=1\nVITE_UNSPLASH_KEY=secret-2\n");
+    expect(init(root).status).toBe(0);
+    expect(JSON.parse(read(root, "neus.config.json")).photos).toBe("unsplash");
+    expect(read(root, ".env.development.local")).toContain("VITE_UNSPLASH_KEY=secret-2");
+
+    expect(init(root, "--photos", "openverse").stdout).not.toContain("Photo previews");
+    expect(JSON.parse(read(root, "neus.config.json")).photos).toBe("openverse");
+    expect(init(root, "--photos", "none").status).toBe(0);
+    expect(JSON.parse(read(root, "neus.config.json")).photos).toBeNull();
+  });
+
+  it("refuses a keyed service without NEUS_PHOTOS_KEY and an unknown one", () => {
+    const root = project({ devDependencies: { vite: "8" } }, ["src"]);
+    const env = { ...process.env };
+    delete env.NEUS_PHOTOS_KEY;
+    const run = (...args) => spawnSync(process.execPath, [path.resolve("cli/neus-ui.mjs"), "init", "--yes", "--agents", "codex", ...args],
+      { cwd: root, encoding: "utf8", env });
+    expect(run("--photos", "pixabay").stderr).toContain("--photos pixabay needs its key in NEUS_PHOTOS_KEY");
+    expect(run("--photos", "pexels").stderr).toContain("--photos must be pixabay, unsplash, openverse or none.");
+  });
 });
 
 describe("neus bin", () => {
