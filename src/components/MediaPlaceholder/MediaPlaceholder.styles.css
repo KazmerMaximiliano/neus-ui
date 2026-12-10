@@ -36,6 +36,20 @@
   opacity: 1;
 }
 
+/* A cut-out preview stands on the frame's lower edge with no frame behind it. */
+.media-placeholder[data-cutout] .media-placeholder__image {
+  object-fit: contain;
+  object-position: bottom;
+}
+
+.media-placeholder[data-cutout][data-loaded] {
+  background: none;
+}
+
+.media-placeholder[data-cutout][data-loaded] .media-placeholder__label {
+  visibility: hidden;
+}
+
 .media-placeholder__credit {
   position: absolute;
   right: var(--space-2);

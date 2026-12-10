@@ -25,8 +25,8 @@ export const Example = () => {
 ```
 
 Alternate `default` and `subtle` between consecutive sections instead of drawing rules; keep
-`accent`, `brand` or `inverse` for one or two bands, such as the agenda or the final call to
-action.
+`accent`, `brand` or `inverse` for one or two bands, such as the main list of the page or the
+final call to action.
 
 ## Behavior and accessibility
 

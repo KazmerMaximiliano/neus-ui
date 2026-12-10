@@ -31,7 +31,8 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--grid-min-item-width)), 1fr));
 }
 
-.grid:is(ul, ol) {
+/* No specificity, so a page class that sets margin or padding on the list wins. */
+:where(.grid:is(ul, ol)) {
   margin: 0;
   padding: 0;
   list-style: none;

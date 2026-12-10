@@ -11,11 +11,11 @@ The title block that opens a section: optional eyebrow, title, description and a
 import { Section } from "neus-ui";
 import { SectionHeader } from "neus-ui/sections";
 
-export const Agenda = () => (
-  <Section id="agenda" aria-labelledby="agenda-title">
-    <SectionHeader titleId="agenda-title" title="Two days, two tracks"
-      description="Friday is platform and performance; Saturday, design and craft." />
-    {/* The agenda itself. */}
+export const Plans = () => (
+  <Section id="plans" aria-labelledby="plans-title">
+    <SectionHeader titleId="plans-title" title="Two plans, one product"
+      description="Start alone for free; add your team when you need it." />
+    {/* The plans themselves. */}
   </Section>
 );
 ```

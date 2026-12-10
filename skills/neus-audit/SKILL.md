@@ -69,7 +69,8 @@ It reuses the dev server a previous run left, or starts the project's
 `dev` script, and saves full-page screenshots in `.neus/shots/`. It never
 installs browsers. Every entry in its `problems` list is a `render` finding:
 horizontal scroll, clipped content and console errors are P0; body text under 16px, uneven form rows,
-fonts not loaded and more than one solid button per viewport are P1. Then
+cards off their grid or with titles out of line, fonts not loaded and more than one solid button
+per viewport are P1. Then
 open the images and judge what it cannot measure: tap targets, contrast,
 focus visibility, alignment, empty areas, broken dark mode. A problem
 visible in a screenshot is real whatever the code says.
@@ -88,9 +89,11 @@ say so in the report; never describe a render you did not see.
 
 ## Output
 
-Group by file. One terse line per finding, clickable `file:line`, with its
-severity and source tag (`a11y`, `guidelines`, `neus`, `taste`, `spec`,
-`render`). Explain only when the fix is not obvious.
+Group by file. One terse line per finding: the plain relative `file:line`
+first, with no Markdown link, bold or backticks around it or the tag
+(terminals and scripts read the line as it is), then the severity and source
+tag in brackets (`a11y`, `guidelines`, `neus`, `taste`, `spec`, `render`).
+Explain only when the fix is not obvious.
 
 ```text
 ## src/views/OrdersPage/OrdersPage.tsx

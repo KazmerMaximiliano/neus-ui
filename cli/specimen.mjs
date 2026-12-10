@@ -23,6 +23,7 @@ export const specimenFiles = (root, config) => {
   const name = derived
     ? (readFileSync(path.join(root, config.derivedSystem), "utf8").match(/^name:\s*["']?(.+?)["']?\s*$/m)?.[1] ?? "Derived system")
     : config.designSystem;
+  const source = config.paths.source ?? "src";
   const component = (dir) => ({
     file: `${dir}/NeusSpecimen.tsx`,
     content: readFileSync(path.join(PACKAGE_ROOT, "cli/templates/NeusSpecimen.tsx"), "utf8")
@@ -34,21 +35,21 @@ export const specimenFiles = (root, config) => {
 
   if (config.rendering === "spa") {
     const styles = path.join(root, config.paths.styles);
-    const entryDir = path.join(root, "src/neus");
+    const entryDir = path.join(root, source, "neus");
     const css = [...(config.derivedSystem ? [SYSTEM_CSS_FILE] : []), "neus.overrides.css"]
       .map((file) => `import "${importPath(entryDir, path.join(styles, file))}";\n`).join("");
     const indexHtml = path.join(root, "index.html");
     // The project's index.html keeps its fonts and meta; only the entry script and title change.
     const html = existsSync(indexHtml)
-      ? readFileSync(indexHtml, "utf8").replace(/<script type="module" src="[^"]+"><\/script>/, '<script type="module" src="/src/neus/specimen.tsx"></script>')
+      ? readFileSync(indexHtml, "utf8").replace(/<script type="module" src="[^"]+"><\/script>/, `<script type="module" src="/${source}/neus/specimen.tsx"></script>`)
         .replace(/<title>[\s\S]*?<\/title>/, "<title>neus specimen</title>")
       : '<!doctype html>\n<html>\n  <head>\n    <meta charset="UTF-8" />\n    <title>neus specimen</title>\n  </head>\n  <body>\n' +
-        '    <div id="root"></div>\n    <script type="module" src="/src/neus/specimen.tsx"></script>\n  </body>\n</html>\n';
+        `    <div id="root"></div>\n    <script type="module" src="/${source}/neus/specimen.tsx"></script>\n  </body>\n</html>\n`;
     return {
       route: "/neus-specimen.html",
       files: [
-        component("src/neus"),
-        { file: "src/neus/specimen.tsx", content: `${header}import { createRoot } from "react-dom/client";\nimport "neus-ui/dist/neus-ui.css";\n${css}` +
+        component(`${source}/neus`),
+        { file: `${source}/neus/specimen.tsx`, content: `${header}import { createRoot } from "react-dom/client";\nimport "neus-ui/dist/neus-ui.css";\n${css}` +
           `import { NeusRoot } from "./NeusRoot";\nimport { NeusSpecimen } from "./NeusSpecimen";\n\n` +
           `createRoot(document.getElementById("root")!).render(<NeusRoot><NeusSpecimen /></NeusRoot>);\n` },
         { file: "neus-specimen.html", content: html },
@@ -73,7 +74,7 @@ export const specimenFiles = (root, config) => {
           "export default function NeusSpecimenPage() {\n  return <NeusSpecimen />;\n}\n" }],
     };
   }
-  if (config.rendering === "islands") {
+  if (config.framework === "astro") {
     return {
       route: "/neus-specimen",
       files: [component("src/neus"), { file: "src/pages/neus-specimen.astro",
@@ -81,8 +82,8 @@ export const specimenFiles = (root, config) => {
           '<NeusLayout title="neus specimen">\n  <NeusSpecimen />\n</NeusLayout>\n' }],
     };
   }
-  // React Router, TanStack Start and other routers: the route is one line in the project's own config.
-  const dir = config.framework === "tanstack-start" ? "src/neus" : "app/neus";
+  // React Router, TanStack Start and other hosts: the route is one line in the project's own config.
+  const dir = ["react-router", "remix"].includes(config.framework) ? "app/neus" : `${source}/neus`;
   return {
     route: "/neus-specimen",
     files: [component(dir)],

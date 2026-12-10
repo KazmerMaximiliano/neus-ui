@@ -80,7 +80,8 @@ export const select = ({ message, options, initial, input = process.stdin, outpu
 };
 
 /** Free text; Enter on an empty field keeps `initial`. `validate` returns an error message or nothing. */
-export const text = ({ message, initial = "", placeholder = initial, validate = () => undefined, input = process.stdin, output = process.stdout }) => {
+/** Free text; `mask` shows dots instead of what is typed, for a key or a password. */
+export const text = ({ message, initial = "", placeholder = initial, mask = false, validate = () => undefined, input = process.stdin, output = process.stdout }) => {
   let value = "";
   let error;
   return run({
@@ -88,7 +89,7 @@ export const text = ({ message, initial = "", placeholder = initial, validate = 
     summary: () => message,
     render: () => [
       `${paint(output, error ? "yellow" : "cyan", "◆")}  ${message}`,
-      `${paint(output, "cyan", BAR)}  ${value || paint(output, "dim", placeholder || " ")}${paint(output, "inverse", " ")}`,
+      `${paint(output, "cyan", BAR)}  ${(mask ? "•".repeat(value.length) : value) || paint(output, "dim", placeholder || " ")}${paint(output, "inverse", " ")}`,
       `${paint(output, "cyan", "└")}  ${error ? paint(output, "yellow", error) : paint(output, "dim", "Enter: confirm")}`,
       "",
     ].join("\n"),
@@ -96,7 +97,7 @@ export const text = ({ message, initial = "", placeholder = initial, validate = 
       if (key.name === "return" || key.name === "enter") {
         const answer = value.trim() || initial;
         error = validate(answer);
-        return error ? undefined : { value: answer, label: answer || "–" };
+        return error ? undefined : { value: answer, label: mask && answer ? "••••••••" : answer || "–" };
       }
       if (key.name === "backspace") value = value.slice(0, -1);
       else if (character && !key.ctrl && !key.meta && character >= " ") value += character;

@@ -35,6 +35,9 @@ playwright-report/
 playwright/.cache/
 __screenshots__/
 
+# Design evaluation runs (screenshots, transcripts, copied code)
+eval/runs/
+
 # Logs
 logs/
 *.log

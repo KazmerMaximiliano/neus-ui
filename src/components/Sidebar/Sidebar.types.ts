@@ -1,10 +1,10 @@
-import type { LucideProps } from "lucide-react";
-import type { CSSProperties, ElementType, ForwardRefExoticComponent, ReactNode, RefAttributes } from "react";
+import type { CSSProperties, ElementType, ReactNode } from "react";
 import type { DesignSystemId } from "../../design-systems";
+import type { IconButtonIcon } from "../IconButton";
 
 export type SidebarItem = {
   readonly label: string;
-  readonly icon?: ForwardRefExoticComponent<Omit<LucideProps, "ref"> & RefAttributes<SVGSVGElement>>;
+  readonly icon?: IconButtonIcon;
   /** Destination; the item renders a link (Cmd/Ctrl+click and "open in new tab" work) instead of a button. */
   readonly href?: string;
   readonly onClick?: () => void;

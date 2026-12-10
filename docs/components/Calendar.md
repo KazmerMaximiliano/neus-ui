@@ -14,7 +14,7 @@ import "neus-ui/dist/neus-ui.css";
 export const Example = () => {
   return (
     <ThemeProvider designSystem="neus">
-      <Calendar label="Appointment" mode="single" defaultValue={new Date(2026, 9, 16)} language="en-US" />
+      <Calendar label="Start date" mode="single" defaultValue={new Date(2026, 9, 16)} language="en-US" />
     </ThemeProvider>
   );
 };
@@ -114,7 +114,7 @@ current integration classes; they are not new per-day props:
 | `.rdp-selected`, `.rdp-today` | Selection and current-day styling |
 | `.rdp-range_start`, `.rdp-range_middle`, `.rdp-range_end` | Range boundaries and interior |
 
-Scope direct overrides beneath your calendar class, for example `.appointment-calendar
+Scope direct overrides beneath your calendar class, for example `.start-calendar
 .rdp-day_button`. Prefer the listed calendar tokens for routine color/size changes. Preserve
 DayPicker keyboard/focus behavior; inspect integration selectors when updating its
 dependency.
@@ -173,7 +173,7 @@ own customization APIs.
 Use these props in the usage example above (keep its imports and local state):
 
 ```tsx
-<Calendar labelWrapperClassName="example-calendar" labelWrapperStyle={{ outlineOffset: 4 }} label="Appointment" mode="single" defaultValue={new Date(2026, 9, 16)} language="en-US" />
+<Calendar labelWrapperClassName="example-calendar" labelWrapperStyle={{ outlineOffset: 4 }} label="Start date" mode="single" defaultValue={new Date(2026, 9, 16)} language="en-US" />
 ```
 
 ```css

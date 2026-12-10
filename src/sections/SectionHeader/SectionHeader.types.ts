@@ -7,7 +7,7 @@ export type SectionHeaderProps = Omit<ComponentPropsWithRef<"div">, "title" | "c
   /** Short label above the title, when the system's DESIGN.md allows overlines. */
   readonly eyebrow?: ReactNode;
   readonly description?: ReactNode;
-  /** A link or button beside the title, such as "See every speaker". */
+  /** A link or button beside the title, such as "See all". */
   readonly actions?: ReactNode;
   readonly align?: "start" | "center";
   readonly titleAs?: HeadingLevel;

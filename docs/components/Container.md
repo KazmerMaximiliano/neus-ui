@@ -15,7 +15,7 @@ export const Example = () => {
   return (
     <ThemeProvider designSystem="neus">
       <Container as="header" size="xl">
-        <Heading as="h1" size="md">AuraFlow</Heading>
+        <Heading as="h1" size="md">Brand</Heading>
       </Container>
     </ThemeProvider>
   );

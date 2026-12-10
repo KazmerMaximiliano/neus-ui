@@ -7,7 +7,7 @@ import globals from "globals";
 import tseslint from "typescript-eslint";
 
 export default defineConfig([
-  globalIgnores(["dist", "coverage", "storybook-static", "docs/examples"]),
+  globalIgnores(["dist", "coverage", "storybook-static", "docs/examples", "eval/runs"]),
   {
     rules: {
       "padding-line-between-statements": [
@@ -17,7 +17,7 @@ export default defineConfig([
     },
   },
   {
-    files: ["cli/**/*.mjs", "skills/**/*.mjs"],
+    files: ["cli/**/*.mjs", "skills/**/*.mjs", "eval/**/*.mjs"],
     extends: [js.configs.recommended],
     languageOptions: {
       ecmaVersion: 2022,

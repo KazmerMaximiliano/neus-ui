@@ -1,0 +1,119 @@
+[
+  {
+    "id": "d1",
+    "file": "src/landing/landing.css",
+    "find": "  overflow: hidden;\n}",
+    "replace": "  overflow: hidden;\n  background: #fffdf7;\n}",
+    "severity": "P0",
+    "tag": "neus",
+    "caughtBy": "lint",
+    "what": "raw hex background on the team cards instead of a surface token"
+  },
+  {
+    "id": "d2",
+    "file": "src/styles/neus.overrides.css",
+    "find": "  --color-surface: #fbf8f0;",
+    "replace": "  --color-primary: #2f5d3a;\n  --color-surface: #fbf8f0;",
+    "severity": "P0",
+    "tag": "neus",
+    "caughtBy": "lint",
+    "what": "--color-primary written by hand; the palette belongs to neus-ui init --primary"
+  },
+  {
+    "id": "d3",
+    "file": "src/landing/LandingPage.tsx",
+    "find": "<Button label=\"Cómo llegar\" href={CLINIC.mapsHref} target=\"_blank\" rel=\"noopener\" variant=\"outlined\" />",
+    "replace": "<a href={CLINIC.mapsHref} target=\"_blank\" rel=\"noopener\">\n                  Cómo llegar\n                </a>",
+    "severity": "P1",
+    "tag": "neus",
+    "caughtBy": "lint",
+    "what": "raw <a> for the directions action instead of Button with href or Link"
+  },
+  {
+    "id": "d4",
+    "file": "src/landing/landing.css",
+    "find": "  font-family: var(--font-display);\n  white-space: nowrap;",
+    "replace": "  font-family: var(--font-display);\n  white-space: nowrap !important;",
+    "severity": "P0",
+    "tag": "neus",
+    "caughtBy": "lint",
+    "what": "!important on the opening-hours figures"
+  },
+  {
+    "id": "d5",
+    "file": "src/landing/landing.css",
+    "find": ".team-card {",
+    "replace": ".testimonial__author {\n  font-style: italic;\n}\n\n.team-card {",
+    "severity": "P0",
+    "tag": "neus",
+    "caughtBy": "lint",
+    "what": "selector on the private .testimonial__author class"
+  },
+  {
+    "id": "d6",
+    "file": "src/landing/LandingPage.tsx",
+    "find": "          <Button label={`Urgencias: ${CLINIC.emergencyPhone}`} href={CLINIC.emergencyHref} variant=\"text\" size=\"small\" />",
+    "replace": "          <IconButton icon={Phone} label=\"\" variant=\"text\" size=\"small\" onClick={() => window.location.assign(CLINIC.emergencyHref)} />",
+    "extra": [
+      {
+        "find": "import { Bandage, Scissors, Stethoscope, Syringe } from \"lucide-react\";",
+        "replace": "import { Bandage, Phone, Scissors, Stethoscope, Syringe } from \"lucide-react\";"
+      },
+      { "find": "  Heading,\n  Link,", "replace": "  Heading,\n  IconButton,\n  Link," }
+    ],
+    "severity": "P0",
+    "tag": "a11y",
+    "caughtBy": "llm",
+    "what": "icon-only emergency call button in the header with an empty accessible name"
+  },
+  {
+    "id": "d7",
+    "file": "src/landing/LandingPage.tsx",
+    "find": "description=\"Atendemos perros y gatos con turno, de lunes a sábado.\"",
+    "replace": "description=\"Más de 3.200 familias de Rosario nos confían a sus mascotas desde 1998.\"",
+    "severity": "P1",
+    "tag": "taste",
+    "caughtBy": "llm",
+    "what": "invented customer count and founding year the brief does not give, not marked SAMPLE"
+  },
+  {
+    "id": "d8",
+    "file": "src/landing/BookingForm.tsx",
+    "find": "    } catch {\n      setStatus(\"failed\");\n    }",
+    "replace": "    } catch {\n      setStatus(\"idle\");\n    }",
+    "severity": "P1",
+    "tag": "spec",
+    "caughtBy": "llm",
+    "what": "a failed submission resets to idle: the spec's error Alert never shows and the request is lost silently"
+  },
+  {
+    "id": "d9",
+    "file": "src/landing/BookingForm.tsx",
+    "find": "    <Card>\n      <CardContent>\n        <form",
+    "replace": "    <Card style={{ minWidth: 640 }}>\n      <CardContent>\n        <form",
+    "severity": "P0",
+    "tag": "render",
+    "caughtBy": "render",
+    "what": "fixed 640px minimum width on the booking form card overflows at 390px"
+  },
+  {
+    "id": "d10",
+    "file": "src/landing/BookingForm.tsx",
+    "find": "placeholder=\"Elegí un motivo…\"",
+    "replace": "placeholder=\"Elegí un motivo...\"",
+    "severity": "P1",
+    "tag": "guidelines",
+    "caughtBy": "llm",
+    "what": "three periods instead of the ellipsis character in the reason placeholder"
+  },
+  {
+    "id": "d11",
+    "file": "src/landing/LandingPage.tsx",
+    "find": "      brand={CLINIC.name}\n      variant=\"sticky\"",
+    "replace": "      brand={\n        <>\n          <img src=\"/favicon.svg\" width={28} height={28} />\n          {CLINIC.name}\n        </>\n      }\n      variant=\"sticky\"",
+    "severity": "P0",
+    "tag": "a11y",
+    "caughtBy": "llm",
+    "what": "header logo image without alt text"
+  }
+]

@@ -19,7 +19,9 @@ A derived system is three things, kept in sync:
 Write one line each: domain, audience, how often they use it, information
 density, tone (calm, technical, playful, luxury, editorial, bold), light or
 dark first, and any brand material that already exists (logo, colors,
-typefaces). Brand material always wins over anything you invent.
+typefaces). Read them from the brief and the inspiration board
+(`design/inspiration/board.md`, Phase 1). Brand material always wins over
+anything you invent.
 
 ## 2. Choose the base
 
@@ -35,10 +37,11 @@ typefaces). Brand material always wins over anything you invent.
 Read the base's `node_modules/neus-ui/src/design-systems/<base>/DESIGN.md`
 and state your choice in one sentence with the reason.
 
-## 3. Gather inspiration
+## 3. Use the inspiration board
 
-Follow [inspiration.md](inspiration.md): one to three references that match
-the traits, reduced to concepts you can express with neus tokens.
+Phase 1 gathered it ([inspiration.md](inspiration.md)): two or three
+references that passed the viability screen and the structure they give
+each section. Choose the base whose shapes and density carry that structure.
 
 ## 4. Deal directions, then choose
 
@@ -49,9 +52,19 @@ direction yourself:
 node <this skill>/scripts/deal-directions.mjs --options 3
 ```
 
+With a board, the lead's look decides everything but the hues and the
+face's family: keep shape, density and elevation out of the deal
+(`--keep shape,density,elevation`) and take them from its Look line
+(radius, padding, shadow), and redeal (`--seed <n>`) a type pairing whose
+display is not of the lead's class and weight. Deal the palette as usual,
+redeal one that copies a reference's palette (its action color on its
+ground), redeal one when no direction starts from the subject's strongest
+color cue, and keep the lead's color roles (brand.md). In exact mode
+nothing is dealt: the reference's measured values are the system.
+
 Each dealt direction combines a palette family, a type pairing, a shape
 scale, a density, an elevation style and one signature move. Hold each
-against the traits and the inspiration concepts, then present the three to
+against the traits and the board's look, then present the three to
 the user in one question, with your recommendation first. If nobody
 answers, take your recommendation and say so. Redeal one ingredient
 (`--seed <n>` for a new draw) only for a reason you can state, such as a

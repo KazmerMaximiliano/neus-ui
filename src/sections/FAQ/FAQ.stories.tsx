@@ -30,9 +30,9 @@ export const FAQ: StoryObj<FAQStoryArgs> = {
   args: {
     designSystem: "neus",
     items: [
-      { question: "Do I need an appointment?", answer: "For check-ups, yes. Emergencies are seen at any time during opening hours." },
-      { question: "Which pets do you treat?", answer: "Dogs, cats, rabbits and small rodents." },
-      { question: "How do I pay?", answer: "Cash, debit or credit card, and bank transfer." },
+      { question: "How long does it take?", answer: "Most requests are answered the same day." },
+      { question: "Can I cancel at any time?", answer: "Yes, from your account, with no fee." },
+      { question: "How do I pay?", answer: "Debit or credit card, and bank transfer." },
     ],
     variant: "list",
     single: false,
