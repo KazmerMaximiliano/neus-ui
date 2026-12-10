@@ -6,10 +6,13 @@ composition, scale, ground and surfaces, type voice, cards, icons and
 decoration, carried into the sections it never showed. Four things belong to
 this subject instead: the hues of the palette (a new identity,
 [brand.md](brand.md)), the display face's family, the pictures and the copy.
-The other references only lay out a section the lead does not show, drawn in
-the lead's look. A page someone could mistake for a neus template with the
-lead's hero pasted on top has missed, and so has a page that matches the
-lead by giving up design judgment ("Judgment over likeness"). Gather them
+The look reaches every section through one page kit written from the lead
+("Write the page kit"); each section's arrangement comes from the source the
+board gives it: the lead for the hero and at most two more sections, another
+reference's device, or the dealt composition. A page someone could mistake
+for a neus template with the lead's hero pasted on top has missed, and so
+has a page that matches the lead section by section, and a page that matches
+the lead by giving up design judgment ("Judgment over likeness"). Gather them
 before the brand and the
 brief (SKILL.md, Phase 1), when `brand` is `null`, in None mode, or when the
 user asks for inspiration or a new brand. With a recorded brand, read
@@ -98,11 +101,18 @@ candidate in one run. Exit code 2 means no browser or playwright-core.
 Without references you would build the same page every time: a warm cream
 or sand ground, a soft serif display (Fraunces and its kin), one deep green,
 terracotta or gold action, a split hero beside a photo, offers as a list
-and a featured review. A reference that looks like that confirms the
-default; it teaches nothing. Score every survivor in the board's
-Candidates table before choosing, each criterion from 0 to 2:
+and a featured review. The system has a default of its own, the look it
+draws when nothing is changed: flat pale-gray cards with no border or
+shadow on a white ground, a medium-weight sans in sentence case, a page of
+black, white and grays with one action color. A reference that looks like
+either confirms a default; it teaches nothing, and the page it leads looks
+like an untouched one however well its language reaches every section.
+Score every survivor in the board's Candidates table before choosing, each
+criterion from 0 to 2:
 
-- **Distinct**: how far its look moves from the default above.
+- **Distinct**: how far its look moves from both defaults above. 0 when it
+  matches either one, however polished it is; a monochrome store whose
+  photos carry all the color is the system's default with pictures.
 - **Craft**: how finished the work is. 2: polished and current, with
   details worth taking (a type scale, spacing that holds, three or more
   devices you can name). 1: competent but plain, dated or a UI kit's look.
@@ -123,13 +133,14 @@ then Page, then Fit. Then:
 
 - **Lead reference**: it decides the look of the whole page. A candidate
   whose Page is 0 is never the lead: its sizes and ground cannot be read.
-- **One or two more** that lay out what the lead does not show (a layout
-  for a list of offers, a band, a way to show proof or people). They give arrangements,
-  never their own look. Most gallery shots show only a hero: prefer entries
+- **One or two more** that lay out sections the lead does not arrange (a
+  layout for a list of offers, a band, a way to show proof or people). They
+  give arrangements, never their own look; at least one section of the page
+  takes its arrangement from one of them. Most gallery shots show only a hero: prefer entries
   that show a whole page or the sections the brief lists (One Page Love and
   Awwwards captures, Dribbble shots of a full landing page).
-- A candidate whose ground, display face and action color match the default
-  above is never the lead. Keep it only for a section device.
+- A candidate whose ground, display face and action color match either
+  default above is never the lead. Keep it only for a section device.
 
 ### Search again
 
@@ -345,9 +356,37 @@ For each reference you keep, write the page's box in its capture,
      a panel's edge."
    - "People are shown as a row of round avatars."
    - "Pictures have large rounded corners; nothing on the page is square."
-4. **Take devices for the sections the lead does not show** from the other
-   references, each a transferable rule that names something you can point
-   at:
+4. **Write the page kit**: the look and the language as decisions made
+   once for the whole page, so every section inherits them instead of
+   being restyled one by one. Each item names what it applies to and how it
+   is built (page CSS on tokens, scoped to the page's root):
+   - **Cards and chips**: radius, shadow, fill, border, padding, the icon
+     tile (Card's tokens scoped to the page: `--card-radius`,
+     `--card-shadow`, `--card-background`, `--card-border-width`).
+   - **Section titles**: the eyebrow (its case, size and color role), the
+     title's size step, weight and case, its alignment.
+   - **Bands and ground**: which tones alternate (`Section tone`), the
+     ground's treatment, the edge between bands (straight, curved, torn).
+   - **Pictures**: frame, radius, cut-outs and what they stand on.
+   - **Icons**: outline or filled, bare or in a tile, size.
+   - **Motif**: the one decoration that recurs (a shape, a dot pattern, a
+     cut-out breaking out of a band) and the sections it appears in: in
+     several, never in all.
+   - **Controls**: the action's shape and case, how an accordion's
+     questions, a form's panel and a list's rows are set.
+
+   Cover every kind of part the page holds (cards, section titles,
+   accordion rows, a form's panel, list rows, the header's links and
+   action, the footer's columns): a part no item covers keeps the system's
+   default look, which is the gap the section review finds. Each item says
+   what it changes from that default, so read the part's recipe first
+   (`npx neus-ui docs <Component> --full`, its token tables). An item that
+   restates the default, such as questions as rows over hairlines where the
+   system's accordion already draws them, leaves the part in the default
+   look just as a missing item does.
+5. **Take devices for the sections the lead does not arrange** from the
+   other references, each a transferable rule that names something you can
+   point at:
    - "A list of offers as four small cards overlapping the lower edge of a
      wide photo band."
    - "People as cut-out portraits standing on one colored strip."
@@ -357,26 +396,36 @@ For each reference you keep, write the page's box in its capture,
    headline", "three feature cards", "serif headlines") is not a device: it
    would be true without the reference. Hues are never devices, and neither
    is moving cards off their grid (a staircase, a zig-zag, a half-card
-   offset, scattered cards): see "Judgment over likeness". A section the
-   lead shows keeps the lead's arrangement; any other section takes one
-   device from one reference, never two stacked. A device
-   gives the arrangement and the lead's look draws it: a list laid out as
-   another reference's mosaic still use the lead's cards, radius, shadow,
-   type voice and icons, never that reference's own plates or colors.
-5. **Design every section of the page** (the brief's list, or the
-   argument's) in the lead's look and language, with a device for its
-   arrangement when the lead does not show one, never from the neus
-   section's default look. For each one, sketch it in a few lines of text
-   (where the anchor, the shapes, the cut-outs and the overlapping cards
-   sit) and name the parts that build it: neus primitives (`Section`,
+   offset, scattered cards): see "Judgment over likeness". The lead
+   arranges the hero and at most two more sections it shows, even when it
+   shows a whole page; every other section takes one device from one of the
+   other references, never two stacked, or the dealt composition's layout
+   (taste.md, step 3). The sections' order is the brief's or the
+   argument's, never the lead's. A device gives the arrangement and the
+   page kit draws it: a list laid out as another reference's mosaic still
+   uses the kit's cards, radius, shadow, type voice and icons, never that
+   reference's own plates or colors.
+6. **Design every section of the page** (the brief's list, or the
+   argument's) with the page kit and its arrangement's source, never from
+   the neus section's default look. Give each one a row in the board's
+   Structure table, the header first and the footer last: where its
+   arrangement comes from, the kit items it shows and a sketch in a few
+   lines of text (where the anchor, the shapes, the cut-outs and the
+   overlapping cards sit). A row with a component's name and no sketch is a
+   section left to the default. A row the lead arranges names the capture
+   that shows that section and its box in it, so the review can put the two
+   side by side; the header goes with the hero and the footer is free, so
+   neither counts among the lead's two more sections. Name the parts that
+   build it: neus primitives (`Section`,
    `Grid`, `Stack`, `Card`, `Heading`, `Text`, `MediaPlaceholder cutout`),
    a neus section only when its layout already matches the sketch, class
    hooks and page CSS on tokens for placement, overlap and shape. A form
    keeps its fields plain and takes the look around them (the panel it sits
    on, its card, a cut-out beside it).
-6. **Transform** (not in exact mode): keep the lead's composition and look;
-   change only the hues, the face's family, the pictures and the copy.
-7. **Write the board**, `design/inspiration/board.md`, so later sessions
+7. **Transform** (not in exact mode): keep the lead's look and the
+   arrangement of the sections it arranges; change the hues, the face's
+   family, the pictures and the copy.
+8. **Write the board**, `design/inspiration/board.md`, so later sessions
    reuse it instead of searching again:
 
    ```md
@@ -403,18 +452,27 @@ For each reference you keep, write the page's box in its capture,
       Frame: <presentation> · page box <x,y,width,height> in <capture file>
       Devices: <rule>; …
 
+   ## Kit
+   - Cards and chips: <radius, shadow, fill, border, padding, icon tile> → <tokens on the page's root>
+   - Section titles: <eyebrow, size step, weight, case, alignment>
+   - Bands and ground: <tones in order, ground, edges>
+   - Pictures: <frame, radius, cut-outs> · Icons: <style, tile, size>
+   - Motif: <what> in <sections>
+   - Controls: <action, accordion, form panel, list rows>
+
    ## Structure
-   - Hero (lead): <container and header> · <picture> · <overlapping elements> · <secondary row> · <geometry>
-     → <section, hooks and page CSS that build it>
-     <sketch: three to six lines of text>
-   - <Section> (<"lead look" + device from reference n>): <arrangement> → <the parts that build it>
-     <sketch>
+   | Section | Arrangement from | Kit it shows | Sketch |
+   | --- | --- | --- | --- |
+   | Header | lead · reference <n>: <device> · dealt | <items> | <logo, links, action, sticky or not, its ground → the parts that build it> |
+   | Hero | lead: <capture file> <x,y,width,height> | <items> | <container · picture · overlapping elements · secondary row · geometry → the parts that build it> |
+   | <Section> | lead: <capture file> <x,y,width,height> · reference <n>: <device> · dealt: <layout> | <items> | <three to six lines → the parts that build it> |
+   | Footer | lead · reference <n>: <device> · dealt | <items> | <columns, legal line, its ground → the parts that build it> |
 
    ## Rejected
    - <Title> — <entry URL>: <criterion that failed>
    ```
 
-8. **Record provenance** in the spec or the derived DESIGN.md Overview:
+9. **Record provenance** in the spec or the derived DESIGN.md Overview:
    "Look and structure from <reference>; <section> arranged as <device>".
 
 ## Judgment over likeness
@@ -461,11 +519,11 @@ the rule wins, and the difference it leaves is allowed.
 
 ## Check against the lead
 
-Every round of the visual loop (SKILL.md, Phase 5) puts the page beside the
-lead:
+Every round of the visual loop (SKILL.md, Phase 5) puts the hero beside
+the lead, and cuts the page into sections for the review below:
 
 ```sh
-npx neus-ui shot <route> --compare .neus/inspiration/<lead capture> --frame <x,y,width,height>
+npx neus-ui shot <route> --compare .neus/inspiration/<lead capture> --frame <x,y,width,height> --sections
 ```
 
 `.neus/shots/<route>-compare.png` shows the lead's page box on the left and
@@ -479,14 +537,54 @@ weight, color), picture and cut-outs, each card and chip (size, shape,
 place), the action (shape, size, icon), avatars, icons and decoration. Only
 these differences are allowed: the hues, the face's family, the pictures,
 the copy, and what a rule moves (above, the screen, a covered subject,
-contrast, running text of 16 px or more). Fix every other one and compare
-again; a fix that breaks a rule is undone. The page is done when someone who
+contrast, running text of 16 px or more). Then put every other section
+whose row names the lead beside the capture and box its row gives, one at a
+time:
+
+```sh
+npx neus-ui shot <route> --widths 1440 --compare .neus/inspiration/<capture> --frame <box> --section <n>
+```
+
+`<n>` is the section's number in `.neus/shots/sections/`
+(`<route>-1440-<n>-<name>.png`). `.neus/shots/<route>-compare-<n>-<name>.png`
+shows the lead's section on the left and the whole section on the right;
+write its differences the same way. The hero's comparison alone never
+reviews these sections: they reach the lead only through their own. Fix
+every other difference and compare again; a fix that breaks a rule is
+undone. The page is done when someone who
 sees both would say one designer made them, and a designer who never saw the
-lead would sign the page alone. Then open the whole 1440 px shot beside the
-lead's other parts: every section the lead never showed uses its cards,
-radii, shadows, type voice, icons and decoration; a section that does not is
-a difference too. In exact mode,
-compare with the reference's own shot, `.neus/reference/<route>-1440.png`.
+lead would sign the page alone. In exact mode, compare with the
+reference's own shot, `.neus/reference/<route>-1440.png`.
+
+## Review section by section
+
+The comparison above covers what the lead arranges. Every other section is
+reviewed against the board, never against the lead's picture: a section
+put beside a lead that never arranged it drifts into a copy of whatever the
+lead shows. `npx neus-ui shot <route> --sections` cuts each top-level block
+of the page into `.neus/shots/sections/`; open each one, at 1440 and 390
+px, with its Structure row:
+
+| Check | Against | Never against |
+| --- | --- | --- |
+| Arrangement | Its row's sketch. A lead row: the lead's capture. A reference row: that capture, for the arrangement only, never its look. A dealt row: the sketch | The lead, for a row that is not the lead's |
+| Kit | The kit items its row lists. A part in the system's default look (a recipe card, an untouched accordion, a plain section title) where the kit has an item is a problem | The lead's pixels |
+| Coherence | The other sections: the same cards, title voice, icon tile and picture frame; the motif in the sections the kit names, not in all | The lead |
+| Judgment | "Judgment over likeness" | |
+
+A problem goes to the round's list like any other. A section whose row is
+missing or has no sketch gets one before it is fixed. Every round writes
+the coverage before its list, one line per Structure row, header and footer
+included, so a section never opened shows:
+
+```text
+Sections
+- Header · 1440 ✓ · 390 ✓
+- <Section> · 1440 <the problem> · 390 ✓
+```
+
+A line can say ✓ only after its pictures were opened in that round or one
+after the section's last edit.
 
 ## Never
 

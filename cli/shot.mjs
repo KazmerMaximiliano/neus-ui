@@ -9,7 +9,8 @@ import { pathToFileURL } from "node:url";
 import { parseArgs, stripVTControlCharacters } from "node:util";
 import {
   BROWSER_PATHS, FRAMEWORK_PORTS, INSPIRATION_IMAGE_TYPES, LOCKFILES, NEUS_DIR, PORT_FALLBACK_AFTER_MS, SHOT_COMPARE_PX,
-  SHOT_LIMITS, SHOT_PREVIEW_WAIT, SHOT_TIMEOUT_S, SHOT_VIEWPORT, SHOT_WIDTHS, SYSTEM_FONT_FAMILIES,
+  SHOT_LIMITS, SHOT_PREVIEW_WAIT, SHOT_SECTION_MIN_PX, SHOT_SECTION_SELECTOR, SHOT_TIMEOUT_S, SHOT_VIEWPORT, SHOT_WIDTHS,
+  SYSTEM_FONT_FAMILIES,
 } from "./neus.consts.mjs";
 import { pixabayKey } from "./context.mjs";
 import { detectProject, readJson, toPosix } from "./neus.utils.mjs";
@@ -20,7 +21,8 @@ Screenshots each route (default /) full page at every width into ${NEUS_DIR}/sho
 reports horizontal overflow, content cut off by overflow: hidden, console errors, the body text size, fonts
 that did not load, solid buttons per viewport, blocks laid over the top third of a picture or over text, cards
 off their grid or with titles out of line, and MediaPlaceholders that previewed no photo though the project has a Pixabay key. Without --url it starts the
-project's dev script and leaves it running for the next round.
+project's dev script and leaves it running for the next round. --sections also cuts every top-level block of the page
+(header, each section, footer) into its own picture, so each one can be read at full size.
 
 Options:
   --url <base>        Base URL of a server that is already running
@@ -28,6 +30,10 @@ Options:
                       widest width on the right, cropped to the image's proportions
   --frame <x,y,w,h>   With --compare: only this box of the image, in its pixels (the page inside a
                       presentation: a shot's backdrop, a browser frame or a device left out)
+  --section <n>       With --compare: the page's nth top-level block (its number in sections/), whole,
+                      on the right instead of the top of the page, in <route>-compare-<n>-<name>.png;
+                      sections/ stays as the last --sections round left it
+  --sections          Also write sections/<route>-<width>-<n>-<name>.png: one picture per top-level block
   --widths <list>     Viewport widths in px (default ${SHOT_WIDTHS})
   --browser <path>    Chrome, Edge or Chromium executable to use
   --timeout <s>       Seconds to wait for the dev server (default ${SHOT_TIMEOUT_S})
@@ -96,11 +102,14 @@ export const loadPlaywright = async (root) => {
 export const dataUrl = (file) =>
   `data:${INSPIRATION_IMAGE_TYPES[path.extname(file).toLowerCase()] ?? "image/png"};base64,${readFileSync(file).toString("base64")}`;
 
-/** A reference beside the top of a build shot cropped to the reference's proportions, at the same width. */
-export const compareHtml = (reference, build) => `<!doctype html><html><head><meta charset="utf-8"><style>
+/**
+ * A reference beside a build picture at the same width: the top of the page cropped to the reference's
+ * proportions, or a whole section.
+ */
+export const compareHtml = (reference, build, whole = false) => `<!doctype html><html><head><meta charset="utf-8"><style>
   body { margin: 0; padding: 16px; background: #71717a; display: grid; grid-template-columns: repeat(2, ${SHOT_COMPARE_PX}px); gap: 16px; }
   img { display: block; width: 100%; } div { position: relative; overflow: hidden; } div img { position: absolute; inset: 0 auto auto 0; }
-</style></head><body><img src="${reference}"><div><img src="${dataUrl(build)}"></div></body></html>`;
+</style></head><body><img src="${reference}">${whole ? `<img src="${build}">` : `<div><img src="${build}"></div>`}</body></html>`;
 
 /** In the page: the box [x, y, width, height] of a picture, as a PNG data URL. */
 const cropPicture = async ({ source, frame: [x, y, width, height] }) => {
@@ -492,13 +501,42 @@ const settlePreviews = async (page) => {
 };
 
 /** Screenshots and measures every route at every width. */
-export const shoot = async ({ chromium, executablePath, url, routes, widths, outDir, compare, frame, storage, previews }) => {
+/**
+ * The page's top-level blocks (header, each section, footer) in document order: the outermost match of the selector,
+ * named by its label or first heading. Runs in the page.
+ */
+export const pageSections = ({ selector, minPx }) => {
+  const blocks = [...document.querySelectorAll(selector)].filter((block) => !block.parentElement?.closest(selector));
+  return blocks.map((block) => {
+    const box = block.getBoundingClientRect();
+    const labelledBy = block.getAttribute("aria-labelledby");
+    const heading = block.querySelector("h1, h2, h3");
+    const name = block.getAttribute("aria-label") || (labelledBy && document.getElementById(labelledBy)?.textContent) ||
+      heading?.textContent || block.id || block.tagName.toLowerCase();
+    return { name: name.replace(/\s+/g, " ").trim().slice(0, 60), top: Math.round(box.top + window.scrollY), height: Math.round(box.height) };
+  }).filter(({ height }) => height >= minPx);
+};
+
+/** File name of a section's picture: "<route>-<width>-01-<name>.png". */
+export const sectionFile = (route, width, index, name) =>
+  `${routeSlug(route)}-${width}-${String(index + 1).padStart(2, "0")}-${routeSlug(name).slice(0, 40)}.png`;
+
+export const shoot = async ({ chromium, executablePath, url, routes, widths, outDir, compare, frame, section, storage, previews, sections = false }) => {
   mkdirSync(outDir, { recursive: true });
+  const sectionDir = path.join(outDir, "sections");
+  // A round replaces the last one's sections, which may have other names.
+  if (sections) {
+    rmSync(sectionDir, { recursive: true, force: true });
+    mkdirSync(sectionDir, { recursive: true });
+  }
   const browser = await chromium.launch({ executablePath, headless: true });
   // One stored profile across runs keeps the page's localStorage: MediaPlaceholder's Pixabay answers stay cached
   // for 24 hours, so every round shows the same photos and the key stays under its 100 searches a minute.
   const context = await browser.newContext({ deviceScaleFactor: 1, ...(storage && existsSync(storage) && { storageState: storage }) });
   const pages = [];
+  // --section: the block of the first route at the widest width that goes beside the reference.
+  let beside = null;
+  let besideCount = 0;
   try {
     for (const route of routes) {
       for (const width of widths) {
@@ -519,17 +557,29 @@ export const shoot = async ({ chromium, executablePath, url, routes, widths, out
         const metrics = await page.evaluate(measure, { systemFonts: SYSTEM_FONT_FAMILIES, ...SHOT_LIMITS });
         const file = path.join(outDir, `${routeSlug(route)}-${width}.png`);
         await page.screenshot({ path: file, fullPage: true });
+        const widest = Boolean(section) && route === routes[0] && width === Math.max(...widths);
+        const blocks = sections || widest ? await page.evaluate(pageSections, { selector: SHOT_SECTION_SELECTOR, minPx: SHOT_SECTION_MIN_PX }) : [];
+        if (widest) besideCount = blocks.length;
+        for (const [index, block] of blocks.entries()) {
+          const chosen = widest && index === section - 1;
+          if (!sections && !chosen) continue;
+          if (sections) block.file = path.join(sectionDir, sectionFile(route, width, index, block.name));
+          const picture = await page.screenshot({ path: block.file, fullPage: true, clip: { x: 0, y: block.top, width, height: block.height } });
+          if (chosen) beside = { name: block.name, picture };
+        }
         await page.close();
-        pages.push({ route, width, file, consoleErrors, ...metrics });
+        pages.push({ route, width, file, consoleErrors, ...metrics, ...(sections && { sections: blocks }) });
       }
     }
     if (compare) {
       const wide = pages.find(({ width }) => width === Math.max(...widths));
+      if (section && !beside) throw new Error(`--section ${section}: ${wide.route} has ${besideCount} top-level blocks at ${wide.width}px.`);
       const sheet = await context.newPage();
       await sheet.setViewportSize({ width: SHOT_COMPARE_PX * 2 + 48, height: 200 });
       const reference = frame ? await sheet.evaluate(cropPicture, { source: dataUrl(compare), frame }) : dataUrl(compare);
-      await sheet.setContent(compareHtml(reference, wide.file), { waitUntil: "load" });
-      wide.compare = path.join(outDir, `${routeSlug(wide.route)}-compare.png`);
+      const build = beside ? `data:image/png;base64,${beside.picture.toString("base64")}` : dataUrl(wide.file);
+      await sheet.setContent(compareHtml(reference, build, Boolean(beside)), { waitUntil: "load" });
+      wide.compare = path.join(outDir, beside ? sectionFile(wide.route, "compare", section - 1, beside.name) : `${routeSlug(wide.route)}-compare.png`);
       await sheet.screenshot({ path: wide.compare, fullPage: true });
     }
     if (storage) await context.storageState({ path: storage });
@@ -580,6 +630,9 @@ const formatReport = ({ url, pages, problems: found }, { managed, background }) 
     `Screenshots of ${url}:`,
     ...pages.map(({ file }) => `  ${file}`),
     ...pages.filter(({ compare }) => compare).map(({ compare }) => `  ${compare} (reference left, build right)`),
+    ...pages.filter(({ sections }) => sections?.length).flatMap(({ route, width, sections }) => [
+      `Sections of ${route} at ${width}px:`, ...sections.map(({ name, file }) => `  ${file} (${name})`),
+    ]),
     `Theme: ${[theme.designSystem ?? "no data-design-system", theme.colorScheme, theme.primary && `--color-primary ${theme.primary}`, theme.font]
       .filter(Boolean).join(" · ")}`,
     found.length ? "Problems:" : "No problems found.",
@@ -600,10 +653,12 @@ export const run = async (argv, root = process.cwd()) => {
       url: { type: "string" },
       compare: { type: "string" },
       frame: { type: "string" },
+      section: { type: "string" },
       widths: { type: "string", default: SHOT_WIDTHS },
       browser: { type: "string" },
       timeout: { type: "string", default: SHOT_TIMEOUT_S },
       json: { type: "boolean" },
+      sections: { type: "boolean" },
       stop: { type: "boolean" },
       help: { type: "boolean", short: "h" },
     },
@@ -623,6 +678,9 @@ export const run = async (argv, root = process.cwd()) => {
   if (values.compare && !existsSync(values.compare)) throw new Error(`--compare: ${values.compare} does not exist.`);
   if (values.frame && !values.compare) throw new Error("--frame crops the --compare image; pass both.");
   const frame = values.frame && parseFrame(values.frame);
+  const section = values.section && Number(values.section);
+  if (values.section && !(Number.isInteger(section) && section >= 1)) throw new Error("--section takes a block's number, such as 3.");
+  if (section && !values.compare) throw new Error("--section picks the block to put beside the --compare image; pass both.");
 
   const playwright = await loadPlaywright(root);
   const chromium = playwright?.chromium ?? playwright?.default?.chromium;
@@ -639,14 +697,15 @@ export const run = async (argv, root = process.cwd()) => {
   const key = pixabayKey(root);
   const pages = await shoot({
     chromium, executablePath, url: server.url, routes: positionals.length ? positionals : ["/"], widths,
-    outDir: path.join(neusDir(root), "shots"), compare: values.compare, frame, storage: path.join(neusDir(root), "browser-state.json"),
-    previews: key.works,
+    outDir: path.join(neusDir(root), "shots"), compare: values.compare, frame, section, storage: path.join(neusDir(root), "browser-state.json"),
+    previews: key.works, sections: values.sections,
   });
   const report = {
     url: server.url,
     browser: executablePath,
     pages: pages.map((page) => ({
       ...page, file: toPosix(path.relative(root, page.file)), ...(page.compare && { compare: toPosix(path.relative(root, page.compare)) }),
+      ...(page.sections && { sections: page.sections.map((section) => ({ ...section, file: toPosix(path.relative(root, section.file)) })) }),
     })),
     problems: problems(pages, { pixabayKey: key.works ? key.file : undefined }),
   };

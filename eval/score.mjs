@@ -3,11 +3,12 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import {
-  closeSync, cpSync, existsSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, readSync, realpathSync,
-  rmSync, statSync, writeFileSync,
+  appendFileSync, closeSync, cpSync, existsSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, readSync,
+  realpathSync, rmSync, statSync, writeFileSync,
 } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { markdownSection, readJson } from "../cli/neus.utils.mjs";
 import { findBrowser, packageManager } from "../cli/shot.mjs";
@@ -15,6 +16,13 @@ import { findBrowser, packageManager } from "../cli/shot.mjs";
 const EVAL = import.meta.dirname;
 const REPO = path.dirname(EVAL);
 const RUNS = path.join(EVAL, "runs");
+// Clean projects, outside this repository and outside ../neus-eval, which keeps only the example projects.
+const PROJECTS = path.resolve(REPO, "..", "neus-eval-runs");
+// `run` drives Claude Code through the Agent SDK, installed on first use beside the runs (git ignores it).
+const SDK_DIR = path.join(RUNS, ".sdk");
+const SDK_VERSION = "0.3.337";
+// The model and effort the manual runs used (docs/examples/README.md).
+const SESSION = { model: "claude-opus-5-5", effort: "high" };
 const VERSION = readJson(path.join(REPO, "package.json")).version;
 // docs/examples as the 1.x sessions left them: the blind pairwise baseline.
 const BASELINE = "v2.15.0";
@@ -36,6 +44,8 @@ const LANGUAGE = "en";
 // Runs that together exercise every part of the kit; `prepare smoke` creates them.
 const SUITES = {
   smoke: ["01-brand", "03-derived", "05-brand"],
+  // Whole public pages for the likeness between a page and its lead reference.
+  likeness: ["07-brand", "08-brand"],
 };
 // The format the reviewer must follow; FINDING also reads findings with bold or code marks, so recall is scored apart from format.
 const STRICT_FINDING = /^(?:[-*]\s+)?`?[^\s`]+?:\d+`?\s+\[P[012] (?:a11y|guidelines|neus|taste|spec|render)\]\s/gm;
@@ -119,7 +129,8 @@ export const claudeEvents = (lines, subagents = []) => {
   for (const entry of lines) {
     // Up to the last assistant entry: a local command typed a day later (/cost, /exit) is not the run.
     if (entry.timestamp && (entry.type === "assistant" || !stamps.length)) stamps.push(Date.parse(entry.timestamp));
-    if (entry.isSidechain) continue;
+    // The summary Claude Code writes when it compacts the context is not the operator typing.
+    if (entry.isSidechain || entry.isCompactSummary) continue;
     const content = entry.message?.content;
     if (entry.type === "user" && !entry.isMeta) {
       for (const block of typeof content === "string" ? [{ type: "text", text: content }] : content ?? []) {
@@ -240,7 +251,31 @@ const statedMode = (events) => {
   return null;
 };
 
-export const processChecks = (events, { brief, variant, agent = "claude", used = [], brand = null, language = LANGUAGE, inspire = false }) => {
+// The likeness question offers numbered levels ("3 · The same kind of hero") and recommends none.
+const LEVEL_LABEL = /^\s*(?:\p{L}+\s+)?([1-5])\b/u;
+const isLevelQuestion = ({ options = [] }) => options.length > 1 && options.every(({ label = "" }) => LEVEL_LABEL.test(label));
+
+/**
+ * The answers README's manual runs give: the first (recommended) option, placeholders for pictures unless the
+ * project already has a Pixabay key, a fixed likeness.
+ */
+export const autoAnswers = (questions, { likeness = 3, pixabay: hasKey = false } = {}) => Object.fromEntries(questions.map((question) => {
+  const options = question.options ?? [];
+  if (isLevelQuestion(question)) {
+    const level = ({ label }) => Number(label.match(LEVEL_LABEL)[1]);
+    return [question.question, [...options].sort((a, b) => Math.abs(level(a) - likeness) - Math.abs(level(b) - likeness) || level(a) - level(b))[0].label];
+  }
+  const text = ({ label = "", description = "" }) => `${label} ${description}`;
+  const pixabay = (option) => /pixabay/i.test(text(option));
+  const pick = options.some(pixabay) && !hasKey
+    ? options.find((option) => !pixabay(option) && /placeholder/i.test(text(option))) ?? options.find((option) => !pixabay(option))
+    : options[0];
+  return [question.question, (pick ?? options[0])?.label ?? ""];
+}));
+
+export const processChecks = (events, {
+  brief, variant, agent = "claude", used = [], brand = null, language = LANGUAGE, inspire = false, sectionPictures = null, helperReads = [],
+}) => {
   const indexed = events.map((event, index) => ({ ...event, index }));
   const bash = (pattern) => indexed.filter((event) => event.kind === "bash" && pattern.test(event.cmd));
   const reads = (pattern) => indexed.filter((event) => event.kind === "read" && pattern.test(event.file));
@@ -272,11 +307,13 @@ export const processChecks = (events, { brief, variant, agent = "claude", used =
   // Questions: one round before the first screen file; a derived system adds its directions and approval.
   const asks = indexed.filter((event) => event.kind === "ask");
   const early = asks.filter((event) => event.index < screenStart);
-  const maxRounds = variant === "derived" ? 3 : 1;
+  // One round may take a second call right after the first (the tool takes four questions); a derived system adds its directions and approval.
+  const maxRounds = variant === "derived" ? 4 : 2;
   const first = asks[0];
   const shapeOk = agent !== "claude" || (first && first.questions.length >= (full ? 2 : 1) && first.questions.length <= 4 &&
     first.questions.every(({ options = [] }) => options.length >= 2 && options.length <= 4));
-  const recommendedFirst = agent === "claude" ? asks.every(({ questions }) => questions.every(({ options = [] }) => /recomm?[ae]nd/i.test(options[0]?.label ?? ""))) : null;
+  const recommendedFirst = agent === "claude" ? asks.every(({ questions }) => questions.filter((question) => !isLevelQuestion(question))
+    .every(({ options = [] }) => /recomm?[ae]nd/i.test(options[0]?.label ?? ""))) : null;
   const answeredRecommended = agent === "claude" ? asks.every(({ questions, answers }) =>
     questions.every(({ question, options = [] }) => answers?.[question] === options[0]?.label)) : null;
 
@@ -306,7 +343,9 @@ export const processChecks = (events, { brief, variant, agent = "claude", used =
   const missingSteps = Object.keys(deriveSteps).filter((step) => !deriveSteps[step]);
   // Inspiration, automatic mode (the briefs give no references): galleries searched and captured and the
   // contact sheet opened before the first question, the board written before the first screen file.
-  const inspires = bash(/neus-ui inspire\b/);
+  // `neus-ui inspire --help` reads the usage; it captures nothing.
+  const inspires = bash(/neus-ui inspire\b/).filter(({ cmd }) =>
+    [...cmd.matchAll(/neus-ui inspire\b([^\n;&|]*)/g)].some(([, args]) => !/(^|\s)(-h|--help)(\s|$)/.test(args)));
   const inspireAt = inspires[0]?.index ?? -1;
   const galleries = [...new Set(inspires.flatMap(({ cmd }) =>
     [...cmd.matchAll(/https?:\/\/(?:[\w-]+\.)*(dribbble|pinterest|awwwards|onepagelove|contra)\.[a-z.]+\//gi)].map(([, host]) => host.toLowerCase())))];
@@ -321,6 +360,12 @@ export const processChecks = (events, { brief, variant, agent = "claude", used =
     board: boardAt !== -1 && boardAt < screenStart,
   };
   const missingInspiration = Object.keys(inspirationSteps).filter((step) => !inspirationSteps[step]);
+  // With a board, up to six shot rounds (SKILL.md, Phase 5), and every picture of the last --sections round
+  // at 1440 and 390 opened by the session or its reviewer.
+  const maxShotRounds = boardAt === -1 ? 3 : 6;
+  const opened = new Set([...reads(/\/shots\/sections\//), ...helperReads.map((file) => ({ file }))].map(({ file }) => path.basename(file)));
+  const unopened = (sectionPictures ?? []).filter((file) => !opened.has(file));
+  const sectionName = (file) => file.match(/-(\d+-\d+-.*)\.png$/)?.[1] ?? file;
   const brandInit = bash(/neus-ui init\b[^\n]*--brand\b/);
   // The project's language is part of the contract: never asked, never switched.
   const languageAsked = asks.some(({ questions }) => questions.some((question) =>
@@ -351,7 +396,12 @@ export const processChecks = (events, { brief, variant, agent = "claude", used =
       : check(null),
     typecheck: check(bash(/\btsc\b|astro check|\b(pnpm|npm|yarn)( run)? build\b/).length > 0),
     lint: check(last(bash(/neus-ui lint\b/)) > last(screenWrites), "after the last screen edit"),
-    shot: check(rounds >= 1 && rounds <= 3 && sawBoth, `${rounds} round(s), 1440 and 390 opened: ${sawBoth}`),
+    shot: check(rounds >= 1 && rounds <= maxShotRounds && sawBoth, `${rounds} round(s) of ${maxShotRounds}, 1440 and 390 opened: ${sawBoth}`),
+    sections: sectionPictures === null || !page || boardAt === -1 ? check(null)
+      : check(sectionPictures.length > 0 && unopened.length === 0, sectionPictures.length
+        ? `${sectionPictures.length - unopened.length}/${sectionPictures.length} pictures at 1440 and 390 opened` +
+          (unopened.length ? `, not ${unopened.map(sectionName).join(", ")}` : "")
+        : "no --sections shot"),
     audit: full ? check(auditAt !== -1) : check(null, auditAt === -1 ? "skipped" : "ran"),
     reviewer: full ? check(Boolean(reviewer) && reviewer.finished !== false, reviewer ? `finished: ${reviewer.finished ?? "unknown"}` : "not invoked")
       : check(null, reviewer ? "ran" : "skipped"),
@@ -370,6 +420,7 @@ export const processChecks = (events, { brief, variant, agent = "claude", used =
     questions: { rounds: asks.length, beforeFirstScreen: early.length, recommendedFirst, answeredRecommended },
     inspiration: { searches, galleries, captures: inspires.length, board: boardAt !== -1 },
     shotRounds: rounds,
+    sections: sectionPictures && { pictures: sectionPictures.length, unopened: unopened.map(sectionName) },
     pngReads: reads(/\.png$/).length,
     interventions,
     toolCounts,
@@ -499,7 +550,18 @@ const processOf = (dir, transcript, { brief, variant, agent, brand, language, pr
   const lines = readJsonl(path.join(dir, "transcript", transcript));
   const { events, tokens, minutes } = agent === "codex" ? codexEvents(lines) : claudeEvents(lines, subagents);
   const used = usedComponents(path.join(dir, "code"), guideNames(project));
-  return { transcript, ...processChecks(events, { brief, variant, agent, used, brand, language, inspire }), tokens, minutes };
+  // Kits whose neus-ui shot has --sections: the pictures its last round left, at the two widths reviewed.
+  const shotCli = path.join(project, "node_modules/neus-ui/cli/shot.mjs");
+  const sectionDir = path.join(project, ".neus/shots/sections");
+  const sectionPictures = !existsSync(shotCli) || !readFileSync(shotCli, "utf8").includes("--sections") ? null
+    : existsSync(sectionDir) ? readdirSync(sectionDir).filter((file) => /-(1440|390)-\d+-.*\.png$/.test(file)).sort() : [];
+  // Pictures the subagents (the reviewer) opened: their entries are sidechains claudeEvents skips.
+  const helperReads = existsSync(subagentDir) ? readdirSync(subagentDir).filter((name) => name.endsWith(".jsonl"))
+    .flatMap((name) => readJsonl(path.join(subagentDir, name)).flatMap((entry) => entry.type === "assistant" ? entry.message?.content ?? [] : []))
+    .filter((block) => block.type === "tool_use" && block.name === "Read").map((block) => block.input?.file_path ?? "") : [];
+  return {
+    transcript, ...processChecks(events, { brief, variant, agent, used, brand, language, inspire, sectionPictures, helperReads }), tokens, minutes,
+  };
 };
 const processLine = ({ checks }) => `${passed(checks).filter(({ pass }) => pass).length}/${passed(checks).length}`;
 const printFailed = (report) => {
@@ -607,14 +669,31 @@ export const keptReferences = (board, captures) => {
   return captures.filter(({ input, file }) => file && kept.includes(input)).sort((a, b) => kept.indexOf(a.input) - kept.indexOf(b.input));
 };
 const INSPIRATION_SCHEMA = {
-  type: "object", required: ["score", "why"],
-  properties: { score: { type: "integer", minimum: 1, maximum: 5 }, why: { type: "string" } },
+  type: "object", required: ["language", "closeness", "reskin", "why"],
+  properties: {
+    language: { type: "integer", minimum: 1, maximum: 5 },
+    closeness: { type: "integer", minimum: 1, maximum: 5 },
+    reskin: { type: "boolean" },
+    sections: {
+      type: "array",
+      items: {
+        type: "object", required: ["name", "source", "fit"],
+        properties: { name: { type: "string" }, source: { type: "string" }, fit: { type: "integer", minimum: 1, maximum: 5 } },
+      },
+    },
+    why: { type: "string" },
+  },
 };
+// The likeness the session recorded in its board ("Likeness: 3 of 5"), or null.
+export const boardLikeness = (board) => Number(board.match(/^\s*Likeness:\s*\**\s*([1-5])\s+of\s+5/mi)?.[1]) || null;
+// Judges from before the likeness scored one inspiration value.
+const languageOf = (inspiration) => inspiration.language ?? inspiration.score;
 
 const describeSystem = ({ designSystem, derivedSystem, brand }) =>
   derivedSystem ? `a system derived for the project on the ${designSystem} base (code/${derivedSystem})` : `the ${designSystem} system with the brand "${brand ?? "system"}"`;
 
-const rubricPrompt = (brief, metrics, files, references = []) => {
+const rubricPrompt = (brief, metrics, files, references = [], board = "") => {
+  const plan = ["## Kit", "## Structure"].map((heading) => markdownSection(board, heading)).filter(Boolean).join("\n\n");
   const { p0, coverage } = lintSummary(metrics.lint);
   const axes = markdownSection(readFileSync(path.join(EVAL, "rubric.md"), "utf8"), "## Axes (1 to 5)");
   return `You are a senior product designer judging a ${brief.surface === "page" ? "public page" : "product screen"} an AI agent built from this brief:
@@ -635,7 +714,18 @@ inventedFacts: only these kinds of claim: a number, price, date, count, rating, 
 
 topProblems: the three most visible problems, a few words each.${references.length ? `
 
-inspiration: before designing, the agent chose these references as inspiration (${references.join(", ")}; the first is its lead). Read them, then score from 1 to 5 how closely the page looks like the lead's page (inside its presentation: a shot's backdrop, browser frame, device or tilt is not part of it), as if the lead's designer had made it for this subject: 1 the page would look the same without them (a generic default), 3 the hero takes the lead's composition but the scale, ground, type voice, cards and decoration are the library's and the other sections keep their default look, 5 someone who saw both would say one designer made them: the hero rebuilds the lead's anatomy with as many cards, pictures and chips at the same sizes, the ground, panels, type voice, card style, icons and decoration match, and every other section is drawn in that look. Only the hues, the display face's family, the pictures and the copy should differ: a palette copied from a reference earns nothing and is named in why. Likeness bought with judgment loses a point: an element covering another's text, a header that lost its behavior, elements crowded in only to match the lead's count, the shot's presentation copied onto the page (a backdrop around it, sections shrunk into floating panels). Name the differences you see.` : ""}`;
+inspiration: before designing, the agent chose these references as inspiration (${references.join(", ")}; the first is its lead). Read them; the lead's page is what lies inside its presentation (a shot's backdrop, browser frame, device or tilt is not part of it). Then score:
+- language, 1 to 5: how well every section of the page carries the lead's visual language: its ground and surfaces, type voice, card and chip style, icons, decoration and kind of pictures. 1 the page would look the same without the lead (the library's defaults), 3 the hero takes it but the other sections keep the library's look, 5 every section is drawn in it. A palette copied from a reference earns nothing and is named in why. Language bought with judgment loses a point: an element covering another's text, a header that lost its behavior, elements crowded in only to match the lead's count, the shot's presentation copied onto the page (a backdrop around it, sections shrunk into floating panels).
+- closeness, 1 to 5: how much of the lead's structure the page reproduces, apart from that language: 1 you would not pair them without being told, 2 one device of the lead's hero, 3 the lead's hero anatomy (the text's side, the picture's treatment, the kind of overlapping elements) with its own inventory and sections, 4 the hero's anatomy and inventory, its sizes and the arrangement of the sections the lead shows, 5 the same page in other colors, type family, pictures and copy.
+- reskin: true when a designer who saw both would call the page a copy of the lead, not a page it inspired.
+- sections: every section of the page from top to bottom, header and footer included, named by its title. ${plan
+    ? `The agent planned each one in its board, below: a page kit and a Structure table that gives each section the source of its arrangement (the lead, reference <n> = reference-<n> above, or a layout it dealt itself) and a sketch. Give each section its row's source and score fit, 1 to 5, against that row and the kit, never against the lead unless the row names it: 1 the library's default look, 3 its row's arrangement with parts in the library's default look or off the kit, 5 its row's arrangement drawn entirely in the kit and coherent with the other sections (the same cards, title voice, icons and picture frame). A section that copies the lead though its row names another source loses a point.
+
+<board>
+${plan}
+</board>`
+    : "Give each the source \"lead\" and score fit with the language scale above, so a section left in the library's default look shows."}
+In why, name what the page takes from the lead and what it does its own way.` : ""}`;
 };
 
 const pairPrompt = (brief, filesA, filesB) => `Two versions of a ${brief.surface === "page" ? "public page" : "product screen"} were built from this brief:
@@ -650,7 +740,7 @@ Version B: ${filesB.join(", ")}.
 
 Pick the version you would ship as a designer, judging hierarchy, composition, a coherent visual system, substance, the phone layout and polish. One version's copy may be in Spanish and the other's in English: ignore the language and which content is sample. A phone number, price, address or figure the brief does not give is not a merit: the brief's rules say to leave such facts out, so do not prefer a version for showing one, even as a placeholder such as (0341) 000-0000. Answer "tie" only when neither is clearly better.`;
 
-const judge = async (label, { run, force, model }) => {
+const judge = async (label, { run, force, model, versus: versusLabel }) => {
   const root = path.join(RUNS, label);
   if (!existsSync(root)) fail(`No runs in runs/${label}.`);
   const ids = run ? [run] : readdirSync(root).filter((id) => existsSync(path.join(root, id, "metrics.json"))).sort();
@@ -681,11 +771,17 @@ const judge = async (label, { run, force, model }) => {
       const schema = references.length
         ? { ...RUBRIC_SCHEMA, required: [...RUBRIC_SCHEMA.required, "inspiration"], properties: { ...RUBRIC_SCHEMA.properties, inspiration: INSPIRATION_SCHEMA } }
         : RUBRIC_SCHEMA;
-      const rubric = claude(work, rubricPrompt(brief, metrics, files, references), schema, { model });
+      const rubric = claude(work, rubricPrompt(brief, metrics, files, references, existsSync(board) ? readFileSync(board, "utf8") : ""), schema, { model });
       let cost = rubric.cost;
 
       let versus = null;
-      const base = { desktop: baselineShot(brief.slug, metrics.variant, "desktop.png"), phone: baselineShot(brief.slug, metrics.variant, "mobile.png") };
+      // --versus <label>: the same run in another label (the kit before a change); otherwise docs/examples at the baseline tag.
+      const other = versusLabel ? path.join(RUNS, versusLabel, id) : null;
+      const otherMetrics = other ? readJson(path.join(other, "metrics.json")) : null;
+      if (other && !otherMetrics) process.stderr.write(`${id}: no captured run runs/${versusLabel}/${id} to compare with.\n`);
+      const base = otherMetrics
+        ? { desktop: shotOf(other, otherMetrics, 1440), phone: shotOf(other, otherMetrics, 390) }
+        : versusLabel ? {} : { desktop: baselineShot(brief.slug, metrics.variant, "desktop.png"), phone: baselineShot(brief.slug, metrics.variant, "mobile.png") };
       if (base.desktop && base.phone) {
         const pair = mkdtempSync(path.join(tmpdir(), "neus-pair-"));
         const ours = (side) => Promise.all([tile(browser, mine.desktop, pair, `${side}-desktop`), tile(browser, mine.phone, pair, `${side}-phone`)]);
@@ -705,7 +801,8 @@ const judge = async (label, { run, force, model }) => {
           const ba = await ask(theirs, ours);
           pairs.push({ ab: ab.winner, ba: ba.winner, result: versusResult(ab.winner, ba.winner), reasons: { ab: ab.reasons, ba: ba.reasons } });
         }
-        versus = { baseline: `${BASELINE}:docs/examples/${brief.slug}/${metrics.variant}`, result: majority(pairs.map(({ result }) => result)), pairs };
+        versus = { baseline: otherMetrics ? `${versusLabel}/${id}` : `${BASELINE}:docs/examples/${brief.slug}/${metrics.variant}`,
+          result: majority(pairs.map(({ result }) => result)), pairs };
         rmSync(pair, { recursive: true, force: true });
       }
       rmSync(work, { recursive: true, force: true });
@@ -713,11 +810,14 @@ const judge = async (label, { run, force, model }) => {
       const avg = mean(AXES.map((axis) => rubric.data.axes[axis].score));
       writeJson(out, {
         model, turns: rubric.turns, axes: rubric.data.axes, avg, inventedFacts: rubric.data.inventedFacts, topProblems: rubric.data.topProblems,
-        inspiration: rubric.data.inspiration ? { ...rubric.data.inspiration, references } : null, versus, costUSD: cost,
+        inspiration: rubric.data.inspiration
+          ? { ...rubric.data.inspiration, references, likeness: existsSync(board) ? boardLikeness(readFileSync(board, "utf8")) : null } : null,
+        versus, costUSD: cost,
       });
       if (rubric.turns <= 1) process.stderr.write(`${id}: the judge answered in one turn; it probably did not read the screenshots.\n`);
       process.stdout.write(`Judged ${id}: axes ${fixed(avg)}, ${rubric.data.inventedFacts.length} invented fact(s), versus ${versus?.result ?? "–"}` +
-        `${rubric.data.inspiration ? `, inspiration ${rubric.data.inspiration.score}/5` : ""}, $${fixed(cost, 2)}.\n`);
+        `${rubric.data.inspiration ? `, language ${rubric.data.inspiration.language}/5, closeness ${rubric.data.inspiration.closeness}/5` +
+          `${rubric.data.inspiration.reskin ? " (reskin)" : ""}` : ""}, $${fixed(cost, 2)}.\n`);
     }
   } finally {
     await browser.close();
@@ -768,6 +868,8 @@ const summarize = (label, { against } = {}) => {
   const judged = runs.filter(({ judge: result }) => result);
   const compared = judged.filter(({ judge: result }) => result.versus);
   const winsOrTies = compared.filter(({ judge: result }) => result.versus.result !== "loss").length;
+  // "likeness-before/08-brand" or "v2.15.0:docs/examples/…": the label or the tag the pairs were played against.
+  const opponents = [...new Set(compared.map(({ judge: result }) => result.versus.baseline.split(/[:/]/)[0]))].join(", ") || BASELINE;
   const axesMean = mean(judged.map(({ judge: result }) => result.avg));
   const inspired = judged.filter(({ judge: result }) => result.inspiration);
   const gate = (ok, text) => `- ${ok === null ? "…" : ok ? "✓" : "✗"} ${text}`;
@@ -777,10 +879,14 @@ const summarize = (label, { against } = {}) => {
     gate(runs.every(({ brief, metrics }) => brief.surface !== "page" || body(metrics) >= 16), "public pages: body text of 16px or more"),
     gate(runs.every(processOk), "every applicable process check passes"),
     gate(judged.length ? judged.every(({ judge: result }) => result.inventedFacts.length === 0) : null, "no invented facts"),
-    gate(compared.length ? winsOrTies / compared.length >= 0.8 : null, `pairwise win or tie against ${BASELINE}: ${winsOrTies} of ${compared.length} (needs 80%)`),
+    gate(compared.length ? winsOrTies / compared.length >= 0.8 : null, `pairwise win or tie against ${opponents}: ${winsOrTies} of ${compared.length} (needs 80%)`),
     gate(axesMean === null ? null : axesMean >= 4, `mean of the axes: ${fixed(axesMean)} (needs 4.0)`),
-    ...(inspired.length ? [gate(inspired.every(({ judge: result }) => result.inspiration.score >= 4),
-      `inspiration visible: ${inspired.map(({ id, judge: result }) => `${id} ${result.inspiration.score}/5`).join(", ")} (needs 4 each)`)] : []),
+    ...(inspired.length ? [gate(inspired.every(({ judge: result }) => languageOf(result.inspiration) >= 4),
+      `inspiration visible: ${inspired.map(({ id, judge: result }) => `${id} ${languageOf(result.inspiration)}/5`).join(", ")} (needs 4 each)`)] : []),
+    ...(inspired.some(({ judge: result }) => result.inspiration.reskin !== undefined)
+      ? [gate(inspired.every(({ judge: result }) => !result.inspiration.reskin || result.inspiration.likeness === 5),
+        `no reskin below likeness 5: ${inspired.map(({ id, judge: result }) => `${id} likeness ${result.inspiration.likeness ?? "–"}, ` +
+          `closeness ${result.inspiration.closeness ?? "–"}${result.inspiration.reskin ? ", reskin" : ""}`).join("; ")}`)] : []),
   ];
   const failures = runs.flatMap(({ id, metrics }) => Object.entries(metrics.process?.checks ?? {})
     .filter(([, { pass }]) => pass === false).map(([name, { detail }]) => `- ${id}: ${name}${detail ? ` (${detail})` : ""}`));
@@ -788,7 +894,7 @@ const summarize = (label, { against } = {}) => {
   const summary = [
     `# Evaluation run: ${label}`,
     "",
-    "| Run | Surface | Mode exp/got | System · primary · font | Body | Coverage | P0 | Problems | Axes | vs 1.x | Invented | Process | Tokens | Min |",
+    "| Run | Surface | Mode exp/got | System · primary · font | Body | Coverage | P0 | Problems | Axes | Versus | Invented | Process | Tokens | Min |",
     "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
     ...rows.map((row) => `| ${row.join(" | ")} |`),
     "",
@@ -809,7 +915,11 @@ const summarize = (label, { against } = {}) => {
     "",
     ...judged.flatMap(({ id, judge: result }) => [
       `- ${id}: ${result.topProblems.join("; ")}`,
-      ...(result.inspiration ? [`  - inspiration ${result.inspiration.score}/5: ${result.inspiration.why}`] : []),
+      ...(result.inspiration?.sections?.length ? [`  - ${result.inspiration.sections[0].fit ? "fit to its row" : "language"} by section: ${result.inspiration.sections
+        .map(({ name, source, fit, language }) => `${name}${source ? ` (${source})` : ""} ${fit ?? language}`).join(" · ")}`] : []),
+      ...(result.inspiration ? [`  - inspiration: language ${languageOf(result.inspiration)}/5` +
+        (result.inspiration.closeness ? `, closeness ${result.inspiration.closeness}/5 at likeness ${result.inspiration.likeness ?? "–"}` +
+          `${result.inspiration.reskin ? ", reskin" : ""}` : "") + `: ${result.inspiration.why}`] : []),
       ...result.inventedFacts.map(({ claim, file }) => `  - invented: ${claim} (${file})`),
     ]),
     "",
@@ -837,7 +947,7 @@ const compareRuns = (runs, against) => {
   return [
     `## Against ${against}`,
     "",
-    "| Run | Axes | vs 1.x | Invented | Process | Failed checks |",
+    "| Run | Axes | Versus | Invented | Process | Failed checks |",
     "| --- | --- | --- | --- | --- | --- |",
     ...(rows.length ? rows : [`| none of these runs is in ${against} | | | | | |`]),
   ];
@@ -849,12 +959,13 @@ const compareRuns = (runs, against) => {
 const newestIn = (dir) => readdirSync(dir, { recursive: true, withFileTypes: true })
   .filter((entry) => entry.isFile()).reduce((newest, entry) => Math.max(newest, statSync(path.join(entry.parentPath, entry.name)).mtimeMs), 0);
 
-const prepare = (target, { label, agent = "claude" }) => {
+const prepare = (target, { label, agent = "claude", kit, quiet = false }) => {
   const runIds = SUITES[target] ?? [target];
-  const tarball = path.join(REPO, `neus-ui-${VERSION}.tgz`);
-  // The project installs the kit from the tarball: it must hold the skills as they are now.
-  const kit = Math.max(...["skills", "agents", "cli"].map((folder) => newestIn(path.join(REPO, folder))));
-  if (!existsSync(tarball) || statSync(tarball).mtimeMs < kit) {
+  // --kit installs an earlier pack (the kit before a change); otherwise the tarball must hold the skills as they are now.
+  const tarball = kit ? path.resolve(kit) : path.join(REPO, `neus-ui-${VERSION}.tgz`);
+  if (kit && !existsSync(tarball)) fail(`No kit at ${tarball}.`);
+  const sources = Math.max(...["skills", "agents", "cli"].map((folder) => newestIn(path.join(REPO, folder))));
+  if (!kit && (!existsSync(tarball) || statSync(tarball).mtimeMs < sources)) {
     fail(`${path.basename(tarball)} is missing or older than skills/, agents/ or cli/. Run pnpm build && pnpm pack (then git checkout pnpm-lock.yaml if it changed).`);
   }
   const steps = [];
@@ -862,7 +973,7 @@ const prepare = (target, { label, agent = "claude" }) => {
     const [, id, variant] = runId.match(/^(\d+)-(brand|derived)$/) ?? fail(`"${runId}" is not a run id (<brief>-brand|derived) or a suite (${Object.keys(SUITES).join(", ")}).`);
     const brief = briefOf(id);
     const name = `${runId}${agent === "codex" ? "-codex" : ""}`;
-    const dir = path.resolve(REPO, "..", "neus-eval", label, name);
+    const dir = path.join(PROJECTS, label, name);
     if (existsSync(dir)) fail(`${dir} already exists: remove it or use another --label.`);
     mkdirSync(path.dirname(dir), { recursive: true });
     process.stdout.write(`Creating ${path.relative(REPO, dir)}…\n`);
@@ -873,8 +984,9 @@ const prepare = (target, { label, agent = "claude" }) => {
     const prompt = `${agent === "codex" ? "$neus-design" : "/neus-design"} ${brief.body}`;
     // Beside the project, not in it: the session must not find it.
     writeFileSync(`${dir}.prompt.md`, `${prompt}\n`);
-    steps.push({ dir, prompt, capture: `node eval/score.mjs capture ${path.relative(REPO, dir)} --brief ${id} --variant ${variant} --label ${label}${agent === "codex" ? " --agent codex" : ""}` });
+    steps.push({ dir, prompt, id, variant, capture: `node eval/score.mjs capture ${path.relative(REPO, dir)} --brief ${id} --variant ${variant} --label ${label}${agent === "codex" ? " --agent codex" : ""}` });
   }
+  if (quiet) return steps;
   if (steps.length === 1 && process.platform === "darwin") execFileSync("pbcopy", { input: steps[0].prompt });
   for (const { dir, prompt, capture: captureCommand } of steps) {
     process.stdout.write(`\n## ${path.basename(dir)}\n\n1. cd ${dir} && ${agent === "codex" ? "codex --search" : "claude --setting-sources project,local"}\n` +
@@ -882,6 +994,95 @@ const prepare = (target, { label, agent = "claude" }) => {
       "3. Answer the recommended option every time; for facts the brief lacks, leave them out. Allow the web searches and\n" +
       "   npx neus-ui inspire when the agent asks for permission; that is not an intervention.\n" +
       `4. From this repository: ${captureCommand}\n`);
+  }
+  return steps;
+};
+
+// ---------------------------------------------------------------------------------------------
+// run: prepare, an unattended Claude Code session through the Agent SDK, then capture.
+
+const loadSdk = async () => {
+  const entry = path.join(SDK_DIR, "node_modules/@anthropic-ai/claude-agent-sdk/sdk.mjs");
+  if (!existsSync(entry)) {
+    mkdirSync(SDK_DIR, { recursive: true });
+    if (!existsSync(path.join(SDK_DIR, "package.json"))) writeFileSync(path.join(SDK_DIR, "package.json"), "{ \"private\": true }\n");
+    process.stdout.write(`Installing @anthropic-ai/claude-agent-sdk@${SDK_VERSION} in eval/runs/.sdk…\n`);
+    execFileSync("npm", ["install", "--no-audit", "--no-fund", "--silent", `@anthropic-ai/claude-agent-sdk@${SDK_VERSION}`], { cwd: SDK_DIR, stdio: "inherit" });
+  }
+  return import(pathToFileURL(entry).href);
+};
+
+// The brief as a person would paste it, every tool allowed, each question answered like README's manual runs.
+// It continues the session with one nudge (an intervention the process checks count) when it stops before a page shot.
+const session = async (dir, prompt, { likeness, budget, pixabay }) => {
+  const { query } = await loadSdk();
+  const logFile = `${dir}.log`;
+  const note = (line) => appendFileSync(logFile, `${new Date().toISOString().slice(11, 19)} ${line}\n`);
+  const state = { sessionId: null, costUSD: 0, turns: 0, nudges: 0, pageShot: false, answers: [] };
+  const canUseTool = async (name, input) => {
+    if (name !== "AskUserQuestion") return { behavior: "allow", updatedInput: input };
+    const answers = autoAnswers(input.questions ?? [], { likeness, pixabay });
+    state.answers.push(answers);
+    note(`answers ${JSON.stringify(answers)}`);
+    return { behavior: "allow", updatedInput: { ...input, answers } };
+  };
+  const turn = async (text) => {
+    try {
+      for await (const message of query({
+        prompt: text,
+        options: {
+          cwd: dir, ...SESSION, settingSources: ["project", "local"], systemPrompt: { type: "preset", preset: "claude_code" },
+          canUseTool, maxBudgetUsd: budget - state.costUSD, toolConfig: { askUserQuestion: { previewFormat: "markdown" } },
+          ...(state.sessionId ? { resume: state.sessionId } : {}), stderr: (data) => appendFileSync(logFile, data),
+          // The SDK defers the Agent tool behind tool search, where an interactive session loads it, and sessions that
+          // search for it by keywords never find it: the reviewer is skipped. Load every tool up front instead.
+          env: { ...process.env, ENABLE_TOOL_SEARCH: "false" },
+        },
+      })) {
+        if (message.type === "system" && message.subtype === "init") state.sessionId ??= message.session_id;
+        if (message.type === "assistant") {
+          for (const block of message.message.content) {
+            if (block.type !== "tool_use") continue;
+            const command = block.input?.command ?? "";
+            note(`${block.name} ${command || block.input?.file_path || block.input?.query || block.input?.skill || ""}`.slice(0, 300));
+            if (block.name === "Bash" && /neus-ui shot\b/.test(command) && !/--stop|specimen/.test(command)) state.pageShot = true;
+          }
+        }
+        if (message.type === "result") {
+          state.costUSD += message.total_cost_usd ?? 0;
+          state.turns += message.num_turns ?? 0;
+          note(`result ${message.subtype}, $${fixed(state.costUSD, 2)}`);
+        }
+      }
+    } catch (error) {
+      note(`ended: ${error.message}`);
+    }
+  };
+  await turn(prompt);
+  while (!state.pageShot && state.nudges < 1 && state.costUSD < budget) {
+    state.nudges += 1;
+    await turn("Go on with your recommendation for anything still open, and finish the page.");
+  }
+  const transcript = state.sessionId
+    ? path.join(homedir(), ".claude/projects", realpathSync(dir).replace(/[^a-zA-Z0-9]/g, "-"), `${state.sessionId}.jsonl`) : null;
+  return { ...state, transcript: transcript && existsSync(transcript) ? transcript : undefined };
+};
+
+const run = async (target, { label, kit, likeness = "3", budget = "60" }) => {
+  // PIXABAY_KEY in the environment: the project gets it before the session, as a user who already had one.
+  const key = process.env.PIXABAY_KEY?.trim();
+  for (const { dir, prompt, id, variant } of prepare(target, { label, kit, quiet: true })) {
+    if (key) appendFileSync(path.join(dir, ".env.development.local"), `VITE_PIXABAY_KEY=${key}\n`);
+    process.stdout.write(`Running ${path.relative(REPO, dir)} (log in ${path.relative(REPO, dir)}.log)…\n`);
+    const result = await session(dir, prompt, { likeness: Number(likeness), budget: Number(budget), pixabay: Boolean(key) });
+    capture(dir, { brief: id, variant, label, transcript: result.transcript });
+    const out = path.join(RUNS, label, `${id}-${variant}`, "metrics.json");
+    const metrics = readJson(out);
+    metrics.session = {
+      ...SESSION, kit: kit ? path.basename(kit) : `neus-ui-${VERSION}.tgz (this repository)`, likenessAnswer: Number(likeness), pixabay: Boolean(key),
+      costUSD: result.costUSD, turns: result.turns, nudges: result.nudges, answers: result.answers, sessionId: result.sessionId,
+    };
+    writeJson(out, metrics);
   }
 };
 
@@ -1131,7 +1332,7 @@ const selftest = () => {
   const tool = (name, input, id = `${name}-${calls += 1}`) => ({ type: "assistant", message: { id: `m-${id}`, usage: { input_tokens: 10, output_tokens: 5 }, content: [{ type: "tool_use", id, name, input }] } });
   const lines = [
     { type: "user", message: { content: "<command-name>/neus-design</command-name>\n<command-args>A landing page\n for AuraFlow.</command-args>" } },
-    tool("Bash", { command: "npx neus-ui context --for page" }),
+    tool("Bash", { command: "npx neus-ui context --for page; npx neus-ui inspire --help" }),
     tool("WebSearch", { query: "site:dribbble.com/shots meditation app landing page" }),
     tool("Bash", { command: "npx neus-ui inspire https://dribbble.com/shots/1-calm https://ar.pinterest.com/pin/2/ https://www.awwwards.com/sites/still" }),
     tool("Read", { file_path: "/p/.neus/inspiration/sheet.png" }),
@@ -1148,12 +1349,16 @@ const selftest = () => {
     tool("Bash", { command: "npx neus-ui shot /" }),
     tool("Read", { file_path: "/p/.neus/shots/index-1440.png" }),
     tool("Read", { file_path: "/p/.neus/shots/index-390.png" }),
+    tool("Read", { file_path: "/p/.neus/shots/sections/index-1440-01-header.png" }),
     tool("Skill", { skill: "neus-audit" }),
     tool("Agent", { subagent_type: "neus-reviewer", prompt: "…" }, "agent1"),
+    { type: "user", isCompactSummary: true, message: { content: "This session is being continued from a previous conversation." } },
   ];
   const { events, tokens } = claudeEvents(lines, [{ toolUseId: "agent1", finished: true }]);
   assert.equal(tokens.input, 10 * lines.filter(({ message }) => message?.usage).length);
-  const result = processChecks(events, { brief, variant: "brand", used: ["Hero", "CardHeader"], brand: "Sage", inspire: true });
+  const sectionPictures = ["index-1440-01-header.png", "index-390-01-header.png"];
+  const result = processChecks(events, { brief, variant: "brand", used: ["Hero", "CardHeader"], brand: "Sage", inspire: true,
+    sectionPictures, helperReads: ["/p/.neus/shots/sections/index-390-01-header.png"] });
   const failing = Object.entries(result.checks).filter(([, { pass }]) => pass === false).map(([name]) => name);
   assert.deepEqual(failing, []);
   assert.equal(result.mode, "full");
@@ -1161,6 +1366,9 @@ const selftest = () => {
   assert.equal(result.checks.derive.pass, null);
   assert.deepEqual(result.inspiration.galleries, ["dribbble", "pinterest", "awwwards"]);
   assert.equal(processChecks(events, { brief, variant: "brand", used: ["Hero", "CardHeader"], brand: "Sage" }).checks.inspiration.pass, null);
+  assert.equal(result.checks.sections.detail, "2/2 pictures at 1440 and 390 opened");
+  const unread = processChecks(events, { brief, variant: "brand", used: ["Hero", "CardHeader"], brand: "Sage", inspire: true, sectionPictures });
+  assert.equal(unread.checks.sections.detail, "1/2 pictures at 1440 and 390 opened, not 390-01-header");
 
   // A second question round, a missing guide and lint before the last edit all fail; so does inspiration
   // captured after the questions, with no search and no board.
@@ -1220,6 +1428,17 @@ const selftest = () => {
   const kept = keptReferences("# Board\n\n## References\n1. Lead: A — https://dribbble.com/shots/1-a\n2. C — https://x.com\n\n## Rejected\n- B — https://onepagelove.com/b: no grid\n",
     [{ input: "https://x.com", file: "3.png" }, { input: "https://onepagelove.com/b", file: "2.jpg" }, { input: "https://dribbble.com/shots/1-a", file: "1.jpg" }]);
   assert.deepEqual(kept.map(({ file }) => file), ["1.jpg", "3.png"]);
+  const asked = [
+    { question: "Pictures?", options: [{ label: "Preview with Pixabay (Recommended)", description: "a key" }, { label: "My photos" },
+      { label: "Placeholders", description: "replace later" }] },
+    { question: "Likeness?", options: [{ label: "1 · Language only" }, { label: "2 · One device" }, { label: "4 · Its hero and sections" }] },
+    { question: "Facts?", options: [{ label: "Leave them out (Recommended)" }, { label: "I will type them" }] },
+  ];
+  assert.deepEqual(autoAnswers(asked, { likeness: 3 }), { "Pictures?": "Placeholders", "Likeness?": "2 · One device", "Facts?": "Leave them out (Recommended)" });
+  assert.equal(autoAnswers([{ question: "Q", options: [{ label: "Nivel 1" }, { label: "Nivel 3" }] }])["Q"], "Nivel 3");
+  assert.equal(autoAnswers(asked, { pixabay: true })["Pictures?"], "Preview with Pixabay (Recommended)");
+  assert.equal(boardLikeness("# Board\nLikeness: 3 of 5 · ceiling 4 (a gallery shot)\n"), 3);
+  assert.equal(boardLikeness("# Board\n"), null);
   process.stdout.write("selftest passed\n");
 };
 
@@ -1227,10 +1446,11 @@ const selftest = () => {
 
 const USAGE = `Usage: node eval/score.mjs <command>
 
-  prepare <run|${Object.keys(SUITES).join("|")}> --label <label> [--agent claude|codex]
+  prepare <run|${Object.keys(SUITES).join("|")}> --label <label> [--agent claude|codex] [--kit <tgz>]
+  run <run|${Object.keys(SUITES).join("|")}> --label <label> [--kit <tgz>] [--likeness 3] [--budget 60]
   capture <project> --brief <id> --variant brand|derived --label <label> [--agent claude|codex] [--url <base>] [--transcript <file>]
   reprocess --label <label>
-  judge --label <label> [--run <id>] [--force] [--model opus]
+  judge --label <label> [--run <id>] [--force] [--model opus] [--versus <label>]
   summary --label <label> [--against <label>]
   review --from <label>/<run> --label <label> --runner ${RUNNERS.join("|")} [--runs 3] [--control] [--dry]
   rescore --from <label>/<run> --label <label> [--runner <runner>]
@@ -1243,6 +1463,7 @@ const { values, positionals } = parseArgs({
     agent: { type: "string" }, transcript: { type: "string" }, run: { type: "string" }, force: { type: "boolean" },
     model: { type: "string", default: "opus" }, from: { type: "string" }, runner: { type: "string" },
     runs: { type: "string" }, control: { type: "boolean" }, dry: { type: "boolean" }, against: { type: "string" },
+    kit: { type: "string" }, likeness: { type: "string" }, budget: { type: "string" }, versus: { type: "string" },
   },
 });
 const [command, target] = positionals;
@@ -1255,6 +1476,10 @@ if (command === "prepare") {
   if (!target) fail(USAGE);
   need("label");
   prepare(target, values);
+} else if (command === "run") {
+  if (!target) fail(USAGE);
+  need("label");
+  await run(target, values);
 } else if (command === "capture") {
   if (!target) fail(USAGE);
   need("brief", "variant", "label");

@@ -84,8 +84,9 @@ describe.each(["light", "dark"] as const)("Radio designs in %s mode", (scheme) =
     expect(standard.control).toHaveFocus();
     expect(getComputedStyle(standard.circle).outlineStyle).toBe("solid");
     expect(getComputedStyle(standard.circle).outlineColor).toBe(resolveColor(standard.circle, "--color-focus"));
-    expect(getComputedStyle(standard.circle).borderTopColor)
-      .toBe(resolveColor(standard.circle, "--input-error-border-color"));
+    // The border animates from its normal color to the error one; under load the first read lands mid-way.
+    await waitFor(() => expect(getComputedStyle(standard.circle).borderTopColor)
+      .toBe(resolveColor(standard.circle, "--input-error-border-color")));
     const error = getComputedStyle(screen.getByText("Choose a delivery.")).color;
     expect(error).toBe(resolveColor(standard.circle, "--input-error-color"));
     expect(contrastRatio(error, surface)).toBeGreaterThanOrEqual(4.5);

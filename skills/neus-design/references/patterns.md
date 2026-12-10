@@ -276,8 +276,8 @@ export const LandingPage = ({ onSignup }: { onSignup: (data: FormData) => void }
   variant (Hero `split`, `centered`, `media-first`; FeatureList `grid`,
   `list`, `cards`; TestimonialList `plain`, `card`, `featured`; FAQ `list`,
   `cards`; CallToAction `band`, `split`). With an inspiration board, each
-  section is then built in the lead's look and reshaped from its Structure
-  line (taste.md, "Adapt the sections"; pattern 9 for the hero).
+  section is then built with the board's page kit and reshaped from its
+  Structure row (taste.md, "Adapt the sections"; pattern 9 for the hero).
 - One `h1` (the Hero's); section titles are SectionHeader `h2`s, item titles
   `h3`s. Alternate `default` and `subtle` Section tones; one or two bands of
   strong color (`tone="brand"` or `"inverse"`).
@@ -332,8 +332,8 @@ inventory).
 ```
 
 ```css
-/* The lead's look on this page only (the board's Look line): cards with a large radius and
-   a wide soft shadow. The system's recipes stay as they are on every other page. */
+/* The board's page kit, on this page only: cards with a large radius and a wide soft shadow
+   in every section, not only the hero. The system's recipes stay as they are on every other page. */
 .home {
   --card-radius: calc(var(--radius-default) * 3);
   --card-elevated-shadow: 0 var(--space-6) var(--space-12) color-mix(in srgb, var(--color-primary) 16%, transparent);

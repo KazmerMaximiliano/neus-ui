@@ -3,7 +3,7 @@ import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { browserCandidates, findBrowser, packageManager, parseDevUrl, parseFrame, problems, routeSlug, shoot } from "./shot.mjs";
+import { browserCandidates, findBrowser, packageManager, parseDevUrl, parseFrame, problems, routeSlug, sectionFile, shoot } from "./shot.mjs";
 
 const tempDir = () => mkdtempSync(path.join(tmpdir(), "neus-shot-"));
 
@@ -19,6 +19,11 @@ describe("neus-ui shot helpers", () => {
     expect(routeSlug("/pricing/")).toBe("pricing");
     expect(routeSlug("/a/b?tab=1#top")).toBe("a-b");
     expect(routeSlug("/neus-specimen.html")).toBe("neus-specimen-html");
+  });
+
+  it("names a section's picture after the route, the width, its place and its name", () => {
+    expect(sectionFile("/", 1440, 0, "Book your first visit")).toBe("index-1440-01-book-your-first-visit.png");
+    expect(sectionFile("/pricing", 390, 11, "Plans & prices")).toBe("pricing-390-12-plans-prices.png");
   });
 
   it("reads the local URL from Vite, Next.js and Astro logs", () => {
@@ -127,13 +132,48 @@ describe.skipIf(!executablePath)("neus-ui shot in a browser", () => {
   });
   afterAll(() => server.close());
 
+  // A 1×1 PNG: the comparison crops the build to its square proportions.
+  const reference = (dir) => {
+    const file = path.join(dir, "reference.png");
+    writeFileSync(file, Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64"));
+    return file;
+  };
+
+  it("cuts the page's top-level blocks into pictures of their own and puts one beside a reference", async () => {
+    const outDir = tempDir();
+    const blocks = `<!doctype html><html><head><style>body, h1, h2 { margin: 0; }</style></head><body>
+      <header style="height:60px">Logo</header>
+      <section aria-labelledby="t" style="height:300px"><h1 id="t">The hero</h1><section style="height:100px"><h2>Nested</h2></section></section>
+      <div class="section" style="height:200px"><h2>Services</h2></div>
+      <hr style="height:2px;margin:0">
+      <footer style="height:80px">Legal</footer>
+    </body></html>`;
+    const blockServer = createServer((request, response) => response.writeHead(200, { "content-type": "text/html" }).end(blocks));
+    await new Promise((resolve) => blockServer.listen(0, "127.0.0.1", resolve));
+    try {
+      const [result] = await shoot({ chromium: playwright.chromium, executablePath, url: `http://127.0.0.1:${blockServer.address().port}`,
+        routes: ["/"], widths: [1024], outDir, sections: true });
+      expect(result.sections.map(({ name, top, height }) => [name, top, height])).toEqual([
+        ["header", 0, 60], ["The hero", 60, 300], ["Services", 360, 200], ["footer", 564, 80],
+      ]);
+      expect(result.sections.every(({ file }) => existsSync(file))).toBe(true);
+      expect(path.basename(result.sections[1].file)).toBe("index-1024-02-the-hero.png");
+      // One block beside a reference leaves the round's section pictures in place.
+      const [beside] = await shoot({ chromium: playwright.chromium, executablePath, url: `http://127.0.0.1:${blockServer.address().port}`,
+        routes: ["/"], widths: [1024], outDir, compare: reference(outDir), section: 2 });
+      expect(path.basename(beside.compare)).toBe("index-compare-02-the-hero.png");
+      expect(existsSync(beside.compare)).toBe(true);
+      expect(beside.sections).toBeUndefined();
+      expect(result.sections.every(({ file }) => existsSync(file))).toBe(true);
+    } finally {
+      blockServer.close();
+    }
+  }, 120_000);
+
   it("captures the page and reports its problems", async () => {
     const outDir = tempDir();
-    const reference = path.join(outDir, "reference.png");
-    // A 1×1 PNG: the comparison crops the build to its square proportions.
-    writeFileSync(reference, Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64"));
     const storage = path.join(outDir, "browser-state.json");
-    const [result] = await shoot({ chromium: playwright.chromium, executablePath, url, routes: ["/"], widths: [390], outDir, compare: reference, frame: [0, 0, 1, 1], storage });
+    const [result] = await shoot({ chromium: playwright.chromium, executablePath, url, routes: ["/"], widths: [390], outDir, compare: reference(outDir), frame: [0, 0, 1, 1], storage });
     expect(existsSync(storage)).toBe(true);
     expect(result.file).toBe(path.join(outDir, "index-390.png"));
     expect(result.compare).toBe(path.join(outDir, "index-compare.png"));

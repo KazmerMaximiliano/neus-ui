@@ -278,9 +278,10 @@ Codex, keeps the same direction.
 
 - Compose neus-ui components first (table below); your own markup only for
   what the catalog lacks, styled with neus tokens.
-- With an inspiration board, build the whole page in the lead's look (the
-  board's Look line: sizes at 1440 px, ground, panels, type voice, cards,
-  icons, decoration) and each section from its Structure line: the neus
+- With an inspiration board, build the page kit first (the board's Kit:
+  cards, section titles, bands, pictures, icons, motif and controls as page
+  CSS on tokens), then each section from its Structure row, with the
+  arrangement's source the row names: the neus
   section is where it starts, reshaped with its slots, class hooks and page
   CSS on tokens until it carries the sketch (taste.md, "Adapt the sections";
   patterns.md, pattern 9 for the hero).
@@ -400,12 +401,18 @@ landmark, an inline `strong`), styled with neus tokens.
    4. Fix them and run `npx neus-ui shot <route>` again. Stop after three
       rounds or when nothing serious is left. With an inspiration board,
       every round runs `npx neus-ui shot <route> --compare
-      .neus/inspiration/<lead capture> --frame <the lead's page box>` and
-      opens the comparison
+      .neus/inspiration/<lead capture> --frame <the lead's page box>
+      --sections` and opens the comparison
       (inspiration.md, "Check against the lead"): first the shot alone, then
       each difference beyond the hues, the face's family, the pictures and
       the copy is a problem of the round, and so is a section outside the
-      lead's look or its sketch, or a picture out of the board's kind. The
+      lead's look or its sketch, or a picture out of the board's kind.
+      Then each section's picture in `.neus/shots/sections/`, at 1440 and
+      390 px, against its Structure row and the kit, and each section whose
+      row names the lead beside it with `--compare <its capture> --frame
+      <its box> --section <n>` (inspiration.md, "Check against the lead" and
+      "Review section by section"). The round writes its "Sections"
+      coverage, one line per row, before its problems. The
       rules of "Judgment over likeness" win over the comparison: an element
       covering another, a header without its behavior or an element kept
       only for the lead's count is a problem too. Keep going, up to six
@@ -417,7 +424,11 @@ landmark, an inline `strong`), styled with neus tokens.
       Chromium. Never claim you reviewed the render.
 3. In full mode, delegate a fresh-eyes review to the `neus-reviewer`
    subagent with the spec path, the changed files and the route. Fix its P0
-   findings.
+   findings, and before you deliver its `[P1 render]` findings about what a
+   picture shows: another product's photo where the page compares or
+   details the product it sells, an outline drawing of the product in the
+   hero or a scene, or a subject of another kind than its label names
+   (taste.md, "Pictures").
 
 Never claim a check you did not run.
 

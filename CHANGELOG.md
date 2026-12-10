@@ -10,6 +10,30 @@ breaking change.
 
 ### Added
 
+- `npx neus-ui shot --sections` also cuts every top-level block of the page (the header, each
+  section, the footer) into `.neus/shots/sections/`, one picture per block named after its label
+  or first heading, so each can be read at full size. `--compare <image> --frame <box> --section <n>`
+  puts one of those blocks, whole, beside the reference's box in
+  `.neus/shots/<route>-compare-<n>-<name>.png`, so a section below the hero can be compared with
+  the part of a reference it follows.
+- neus-design carries its inspiration into every section through a page kit written once from the
+  lead reference (cards and chips, section titles, bands, pictures, icons, a recurring motif and
+  controls, as page CSS on tokens), instead of restyling the hero and leaving the other sections
+  in the system's default look. The board's Structure is a table that gives every section the
+  source of its arrangement (the lead for the hero and at most two more sections, another
+  reference's device, or the dealt composition) and a sketch, and the sections keep the brief's
+  order. Each round reviews every section's picture against its row and the kit, and against the
+  other sections for coherence, never against the lead unless the lead arranges it, so the page
+  does not drift into a copy of the lead; `neus-reviewer` checks the same. The Structure table
+  includes the header and the footer, a row the lead arranges names the capture and box of that
+  section so it is compared beside it, each kit item says what it changes from the system's
+  default look, and every round and the reviewer's report list each row's pictures at 1440 and
+  390 px as checked or with their problem. A reference in the system's own default look (flat gray
+  cards on white, a medium sans, a monochrome page) scores 0 on Distinct and is never the lead,
+  the product the page sells is drawn at its true proportions (or stays a placeholder) where the
+  page compares its versions or details it, while its hero and scenes preview the closest stock
+  photo of its kind until the client's photos arrive, and the reviewer's findings about what a
+  picture shows are fixed before delivery.
 - neus-design and `neus-ui init` work in any web host that renders React, not only the ones
   init recognizes. The skill maps an unknown host to client-only, server, Server Components or
   islands rendering by how it renders. `init` writes client-only hosts' files in the folder of

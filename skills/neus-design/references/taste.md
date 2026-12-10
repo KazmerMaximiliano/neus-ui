@@ -94,7 +94,7 @@ component. Follow this order:
    testimonials and the call to action. Deal after the inspiration board
    exists, never beside the search. With a board, the first option is the
    board's structure (inspiration.md, "Design every section"): the lead's
-   hero anatomy, its visual language and the section devices, recommended
+   hero anatomy, its page kit and each section's arrangement, recommended
    and described by what the page will look like, never by the references'
    names; two dealt options follow for contrast. Without a board, offer the dealt options in the
    Phase 1 question (SKILL.md) with the one that can carry something only
@@ -163,7 +163,21 @@ two. For every device you leave out, something must take its place.
   `MediaPlaceholder cutout`. When `npx neus-ui context`
   prints a photo preview line, give each one that `pixabayKey` expression and
   a `query` in the page's language: a stock photo previews the shot while the
-  page is designed, and the block stays `SAMPLE:` to replace. Each query
+  page is designed, and the block stays `SAMPLE:` to replace. Until the
+  client's photos arrive, the product the page sells takes one of two
+  stand-ins, by what the picture does:
+  - **It informs**: the page compares the product's versions or sizes, or
+    shows a detail or a part. Another brand's model would tell the visitor
+    something false about what they would buy, so draw it (an SVG of its
+    outline at its true proportions, in the kit's colors) or give the frame
+    no `pixabayKey`, so it stays a labelled placeholder.
+  - **It sells a mood**: the hero, a scene of the product in use, a close-up
+    in a marketing style. Preview the closest stock photo of its kind (the
+    same category, shape and use; the material and color as close as the
+    search finds), labelled with the client's shot to replace. Never an SVG
+    drawing there: an outline where a photograph belongs reads as unfinished.
+
+  Each query
   names a real photo of its own subject in two to four words (who or what,
   doing what, where), in the kind the board's pictures line names: a lone
   word also finds figurines, toys and renders. The component never shows one photo in two frames; a
@@ -184,11 +198,12 @@ two. For every device you leave out, something must take its place.
   the lead's icon style (outline or filled, bare or in a round tile), sized
   with the text (`1em`) or the Look line and colored with `currentColor`.
 - **Adapt the sections.** A neus section is where a section starts, not
-  what it looks like. With a board, build each section in the lead's look
-  (its cards, radius, shadow, type voice, icons) from its line and
-  sketch in the board's Structure list: the hero's container, picture
-  treatment, overlapping elements, secondary row and geometry; each other
-  section's device and the rules of the lead's visual language it takes.
+  what it looks like. With a board, the page kit (inspiration.md, "Write
+  the page kit") restyles every section once, and each section is built
+  from its row in the board's Structure table: the hero's container,
+  picture treatment, overlapping elements, secondary row and geometry; each
+  other section's arrangement from the source its row names, and the kit
+  items it shows.
   Use the section's props, `media` and `children` slots first, then its
   class hooks (`className`, `bodyClassName`, `mediaClassName`) with page CSS
   on tokens: grid placement, overlap with negative margins or shared grid

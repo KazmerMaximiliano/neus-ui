@@ -23,6 +23,7 @@ Run ids are `<brief>-<variant>`, plus `-codex` for Codex runs.
 | --- | --- | --- |
 | Smoke | `01-brand`, `03-derived`, `05-brand`, plus the review (automated) | Any change to the skills, the reviewer or `score.mjs` |
 | Full | The six briefs, both variants (12), and Codex on `03-brand` and `05-brand` | Before a release that reworks the kit |
+| Likeness | `07-brand` and `08-brand`: whole public pages, run unattended | A change to how pages take their references (inspiration, likeness) |
 
 The smoke set covers every path of the kit in three manual runs:
 
@@ -50,10 +51,12 @@ Compare a smoke label with the previous one through `summary --against`.
    node eval/score.mjs prepare 05-brand --label v2.16       # one run
    ```
 
-   Each one goes to `../neus-eval/<label>/<run>`: a Vite React project with the tarball and
+   Each one goes to `../neus-eval-runs/<label>/<run>` (`../neus-eval` keeps only the example
+   projects): a Vite React project with the tarball and
    `neus-ui init --system neus|none --language en`. `prepare` refuses a tarball older than
-   `skills/`, `agents/` or `cli/`, and prints the prompt to paste and the capture command for
-   each project (with one project it also copies the prompt to the clipboard).
+   `skills/`, `agents/` or `cli/`, unless `--kit <tgz>` names an earlier pack to install instead,
+   and prints the prompt to paste and the capture command for each project (with one project it
+   also copies the prompt to the clipboard).
 
 3. Start the agent without your user plugins and hooks, so only the kit shapes the result:
 
@@ -85,6 +88,31 @@ Codex runs use `prepare … --agent codex`, `codex --search` in the project (web
 Codex has no `--setting-sources`: turn off your own Codex plugins for the run, or the session
 may load their skills.
 
+## Unattended runs
+
+`run` does the three steps without a person: it prepares the projects, drives Claude Code through
+the Agent SDK (installed on first use in `runs/.sdk`, which git ignores) and captures each one:
+
+```bash
+cp neus-ui-<version>.tgz eval/runs/kits/before.tgz                     # keep the kit before a change
+node eval/score.mjs run likeness --label before --kit eval/runs/kits/before.tgz
+node eval/score.mjs run likeness --label after                         # the tarball of this repository
+node eval/score.mjs judge --label after --versus before                # head to head between the two kits
+node eval/score.mjs summary --label after --against before
+```
+
+The session runs Opus 5.5 at high effort with the project's settings only (no user plugins or
+hooks), allows every tool, and answers each question the way the manual runs do: the recommended
+option, placeholders for pictures, leaving out facts the brief lacks, and the likeness level
+`--likeness` names (3 by default; the closest level offered when that one is not). With a Pixabay
+key in `PIXABAY_KEY`, each project gets it in `.env.development.local` before the session, as a user
+who already has one, and the pictures question takes its recommended option; the key is never
+written to `metrics.json`, which only records that previews were on. When the session
+stops before a page shot it is continued once with "Go on with your recommendation", which the
+process checks count as an intervention. `--budget` caps its estimated cost in US dollars (60 by
+default). The progress log is beside the project (`<project>.log`), and `metrics.json` records the
+kit, the cost, the turns and every answer given.
+
 After a change to the checks in `score.mjs`, `node eval/score.mjs reprocess --label v2.16`
 computes them again from the saved transcripts, without a new shot.
 
@@ -97,7 +125,8 @@ node eval/score.mjs summary --label v2.16 --against v2.15     # runs/v2.16/summa
 
 `judge` tiles the screenshots so the judge can read 16px text, asks `claude -p` (Opus, read-only,
 without user settings) for the rubric and the invented facts, then compares the run with the
-`v2.15.0` baseline in both positions, up to three times, and keeps the majority. It skips runs
+`v2.15.0` baseline, or with the same run in the label `--versus` names, in both positions, up to
+three times, and keeps the majority. It skips runs
 that already have `judge.json`; `--force` judges them again and `--run <id>` judges one.
 `--against <label>` adds a table of what moved in the runs both labels share.
 

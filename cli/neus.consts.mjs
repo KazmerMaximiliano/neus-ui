@@ -72,6 +72,9 @@ export const SHOT_VIEWPORT = { phoneMaxWidth: 480, phoneHeight: 844, height: 900
 export const SHOT_PREVIEW_WAIT = { settleMs: 1500, timeoutMs: 15_000 };
 /** Column width of each side of the reference comparison sheet. */
 export const SHOT_COMPARE_PX = 720;
+// shot --sections: the page's top-level blocks, each cut into its own picture. Shorter blocks are skipped (a skip link, a divider).
+export const SHOT_SECTION_SELECTOR = "header, footer, section, .section, [role=region], [role=banner], [role=contentinfo]";
+export const SHOT_SECTION_MIN_PX = 40;
 export const SHOT_LIMITS = { bodyFontPx: 16, solidCtasPerViewport: 1, formRowSlackPx: 20, alignSlackPx: 4, cardMinPx: 96, pictureMinPx: 160, coverSharePct: 5 };
 // Dev servers print their URL; these ports are probed only when the log shows none.
 export const FRAMEWORK_PORTS = { next: 3000, astro: 4321, "tanstack-start": 3000, "react-router": 5173, vite: 5173 };

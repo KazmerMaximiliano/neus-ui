@@ -90,6 +90,8 @@ npx neus-ui shot /                       # starts the dev script if needed
 npx neus-ui shot / /pricing --widths 1440,768,390
 npx neus-ui shot / --url http://localhost:3000 --json
 npx neus-ui shot / --compare .neus/inspiration/1-dribbble-com.jpg --frame 64,56,896,460
+npx neus-ui shot / --sections            # also one picture per top-level block of the page
+npx neus-ui shot / --widths 1440 --compare .neus/inspiration/1-dribbble-com-2.jpg --frame 0,0,1280,900 --section 3
 npx neus-ui shot --stop                  # stops the server neus-ui shot started
 ```
 
@@ -107,7 +109,13 @@ the next round; the skill stops it when it delivers. `--compare <image>` also wr
 the left and the top of the first route's widest shot on the right, cut to the image's
 proportions, so a reference and the build can be read side by side. `--frame x,y,width,height`
 crops the image to the page first, leaving out how a gallery shot presents it (a backdrop, a
-browser frame, a device). `.neus/` ignores itself in git.
+browser frame, a device). `--sections` also cuts every top-level block of the page (the header,
+each section, the footer) into `.neus/shots/sections/<route>-<width>-<n>-<name>.png`, named after
+its label or first heading, so each one can be read at full size; the skill reviews them one by one
+against its inspiration board. `--section <n>` with `--compare` puts the page's nth block, whole, on
+the right instead of the top of the page, in `.neus/shots/<route>-compare-<n>-<name>.png`, so a
+section below the hero can be read beside the part of a reference it follows; it leaves
+`.neus/shots/sections/` as the last `--sections` round wrote it. `.neus/` ignores itself in git.
 
 It uses an installed Chrome, Edge or Chromium (or `--browser <path>`) through
 `playwright-core`, an optional dependency of neus-ui, and never downloads a browser. When it
