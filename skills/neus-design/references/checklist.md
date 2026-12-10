@@ -16,7 +16,7 @@ checks the items marked (lint); check the rest by reading your diff.
 - [ ] Form rows are even: every field of a row has a hint or none, hints fit one line (examples go in `placeholder`), a long one gets its own row (`className="form-template__full"`); `neus-ui shot` reports no uneven form row.
 - [ ] Copy is real and specific. No lorem ipsum, no "Feature one" (lint finds common filler).
 - [ ] Sample social proof is marked `SAMPLE:` in the code and listed in the delivery; no prices, trials, guarantees or metrics the brief did not give.
-- [ ] No emoji as functional icons; icons come from one family (lucide-react) (lint).
+- [ ] No emoji as functional icons; icons come from the one set the project depends on (`npx neus-ui context` names it) (lint).
 - [ ] User-facing defaults are in the project's language (search placeholders, uploader texts, sidebar labels, empty-table texts).
 - [ ] Every section the brief lists exists.
 - [ ] Application shells use AppTemplate; no Sidebar with a hand-made header, no overridden sidebar color (lint `app-shell`).

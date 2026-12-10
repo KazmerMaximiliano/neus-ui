@@ -45,10 +45,10 @@ const meta: Meta<SiteHeaderStoryArgs> = {
 export const SiteHeader: StoryObj<SiteHeaderStoryArgs> = {
   args: {
     designSystem: "neus",
-    brand: "AuraFlow",
+    brand: "Brand",
     brandHref: "/",
-    links: [{ label: "How it works", href: "#features" }, { label: "Stories", href: "#voices" }],
-    actions: <Button label="Create my account" href="#signup" variant="outlined" size="small" />,
+    links: [{ label: "About", href: "#about" }, { label: "Contact", href: "#contact" }],
+    actions: <Button label="Get started" href="#start" variant="outlined" size="small" />,
     variant: "sticky",
     skipLinkTarget: "#main",
     labels: { navigation: "Main", menu: "Menu", skipLink: "Skip to content" },

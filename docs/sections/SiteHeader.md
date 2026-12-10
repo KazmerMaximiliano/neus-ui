@@ -13,9 +13,9 @@ import { SiteHeader } from "neus-ui/sections";
 
 export const Header = () => (
   <SiteHeader
-    brand="Los Aromos Vet"
-    links={[{ label: "Services", href: "#services" }, { label: "Team", href: "#team" }]}
-    actions={<Button label="Book a visit" href="#booking" variant="outlined" size="small" />}
+    brand="Brand"
+    links={[{ label: "About", href: "#about" }, { label: "Contact", href: "#contact" }]}
+    actions={<Button label="Get started" href="#start" variant="outlined" size="small" />}
     variant="sticky"
     skipLinkTarget="#main"
   />

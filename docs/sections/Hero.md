@@ -13,12 +13,12 @@ import { Hero } from "neus-ui/sections";
 
 export const Opening = () => (
   <Hero
-    title="Your neighbourhood vet on Bv. Oroño"
-    lead="Check-ups, vaccines, minor surgery and grooming, with time to listen to you."
-    actions={<Button label="Book a visit" href="#booking" size="large" />}
-    note="We call you to confirm the time."
-    // SAMPLE: replace with the clinic's own photo.
-    media={<MediaPlaceholder label="Vet examining a dog in the consulting room" />}
+    title="One clear promise"
+    lead="Who it is for and what they get, in a sentence or two."
+    actions={<Button label="Get started" href="#start" size="large" />}
+    note="What happens after the click."
+    // SAMPLE: replace with the client's own photo.
+    media={<MediaPlaceholder label="The subject at work, as the real photo will show it" />}
   />
 );
 ```
@@ -29,7 +29,8 @@ Hero is a [Section](../components/Section.md) named by its title (`aria-labelled
 region landmark. The title is a `Heading size="display"`, an `h1` by default (`titleAs`
 changes it when the page already has one). `variant` places the media: `split` beside the text
 from 1024px, `centered` below centered text, `media-first` above the text. Without `media` the
-text takes the full width. On phones the text comes first except in `media-first`. `eyebrow`
+text takes the full width. On phones the text comes first except in `media-first`. `children`
+follow the note inside `.hero__body`, so a secondary row keeps the text column's alignment and gap. `eyebrow`
 renders an overline in the primary text color; use it only when the system's DESIGN.md allows
 overlines.
 
@@ -47,6 +48,7 @@ optional and default to undefined unless noted.
 | `actions` | `ReactNode` | Omitted | The primary action and at most one secondary one |
 | `note` | `ReactNode` | Omitted | Microcopy under the actions |
 | `media` | `ReactNode` | Omitted | Interface, demo, picture or MediaPlaceholder |
+| `children` | `ReactNode` | Omitted | Content after the note in the text column: a row of figures, avatars beside a reviews link |
 | `variant` | `"split" \| "centered" \| "media-first"` | `"split"` | Where the media sits |
 | `titleAs` | `"h1"` … `"h6"` | `"h1"` | Heading level of the title |
 | `tone`, `spacing`, `id` and other [Section](../components/Section.md) props | | `tone="default"`, `spacing="lg"` | Forwarded to the band; `aria-labelledby` points at the title unless you pass one |

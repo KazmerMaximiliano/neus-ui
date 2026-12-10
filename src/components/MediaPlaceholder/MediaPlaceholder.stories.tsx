@@ -28,9 +28,22 @@ const meta: Meta<MediaPlaceholderStoryArgs> = {
       control: "text",
       description: "Words for the preview search, in the page's language; defaults to the label",
     },
+    photoSource: {
+      control: "select",
+      options: [undefined, "pixabay", "unsplash", "openverse"],
+      description: "Stock photo service for the preview; Openverse needs no key",
+    },
+    photoKey: {
+      control: "text",
+      description: "The service's API key; paste one to preview a matching stock photo",
+    },
     pixabayKey: {
       control: "text",
-      description: "Pixabay API key; paste one to preview a matching stock photo",
+      description: "Pixabay API key; the same as photoSource pixabay with photoKey",
+    },
+    cutout: {
+      control: "boolean",
+      description: "Previews a picture with a transparent background, whole and without the frame",
     },
     className: {
       control: "text",
@@ -70,10 +83,13 @@ const meta: Meta<MediaPlaceholderStoryArgs> = {
 export const MediaPlaceholder: StoryObj<MediaPlaceholderStoryArgs> = {
   args: {
     designSystem: "neus",
-    label: "Vet examining a dog in the consulting room",
+    label: "The subject at work, as the real photo will show it",
     ratio: "4 / 3",
-    query: "vet dog",
+    query: "person working desk",
+    photoSource: undefined,
+    photoKey: "",
     pixabayKey: "",
+    cutout: false,
     className: undefined,
     style: { maxWidth: 480 },
     labelClassName: undefined,

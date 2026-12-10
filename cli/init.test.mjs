@@ -4,8 +4,8 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import * as theme from "../src/theme";
-import { syncAttributes, upsertBlock, writeProject } from "./init.mjs";
-import { detectProject } from "./neus.utils.mjs";
+import { nextSteps, syncAttributes, upsertBlock, writeProject } from "./init.mjs";
+import { detectProject, sourceDir } from "./neus.utils.mjs";
 
 const project = (pkg, dirs = []) => {
   const root = mkdtempSync(path.join(tmpdir(), "neus-init-"));
@@ -84,6 +84,24 @@ describe("neus-ui init", () => {
     expect(layout).toContain("family=IBM+Plex+Sans");
     expect(layout).not.toContain("{{");
   });
+
+  it("writes in the host's source folder and points an unknown host at its own root document", () => {
+    const laravel = project({ devDependencies: { vite: "8" } }, ["resources/js"]);
+    expect(sourceDir(laravel)).toBe("resources/js");
+    const spa = config({ framework: "vite", rendering: "spa", paths: { source: "resources/js", styles: "resources/css" } });
+    writeProject(laravel, spa, theme);
+    expect(existsSync(path.join(laravel, "resources/js/neus/NeusRoot.tsx"))).toBe(true);
+    expect(nextSteps(laravel, spa)).toContain('import "neus-ui/dist/neus-ui.css", then "../css/neus.overrides.css"');
+
+    const host = project({}, ["src"]);
+    const islands = config({ framework: "react", rendering: "islands" });
+    writeProject(host, islands, theme);
+    expect(existsSync(path.join(host, "src/layouts/NeusLayout.astro"))).toBe(false);
+    expect(existsSync(path.join(host, "src/styles/neus.theme.css"))).toBe(true);
+    const steps = nextSteps(host, islands);
+    expect(steps).toContain("The file or template that renders <html>");
+    expect(steps).toContain('then "./src/styles/neus.theme.css"');
+  });
 });
 
 describe("neus-ui init flags", () => {
@@ -114,6 +132,59 @@ describe("neus-ui init flags", () => {
     expect(JSON.parse(read(root, "neus.config.json")).brand).toMatch(/^Forest and cream/);
     init(root, "--brand", "");
     expect(JSON.parse(read(root, "neus.config.json")).brand).toBeNull();
+  });
+
+  it("records the host's source folder, keeping src for a config written before it", () => {
+    const root = project({ devDependencies: { vite: "8" } }, ["resources/js"]);
+    expect(init(root, "--agents", "codex").status).toBe(0);
+    expect(JSON.parse(read(root, "neus.config.json")).paths).toEqual({ source: "resources/js", styles: "resources/js/styles" });
+    expect(existsSync(path.join(root, "resources/js/neus/NeusRoot.tsx"))).toBe(true);
+
+    const older = project({ devDependencies: { vite: "8" } }, ["resources/js"]);
+    writeFileSync(path.join(older, "neus.config.json"), JSON.stringify({ paths: { styles: "styles" } }));
+    init(older, "--agents", "codex");
+    expect(JSON.parse(read(older, "neus.config.json")).paths).toEqual({ source: "src", styles: "styles" });
+  });
+
+  it("records the photo service and writes its key from NEUS_PHOTOS_KEY to the env file, never to the config or the output", () => {
+    const root = project({ devDependencies: { vite: "8" } }, ["src"]);
+    execFileSync("git", ["init", "-q"], { cwd: root });
+    writeFileSync(path.join(root, ".env.development.local"), "OTHER=1");
+    const withKey = (...args) => spawnSync(process.execPath, [path.resolve("cli/neus-ui.mjs"), "init", "--yes", "--agents", "codex", ...args],
+      { cwd: root, encoding: "utf8", env: { ...process.env, NEUS_PHOTOS_KEY: "secret-1" } });
+
+    const first = withKey("--photos", "unsplash");
+    expect(first.status).toBe(0);
+    expect(first.stdout).toContain("Photo previews: Unsplash · VITE_UNSPLASH_KEY in .env.development.local (added to .gitignore)");
+    expect(first.stdout).not.toContain("secret-1");
+    expect(read(root, ".env.development.local")).toBe("OTHER=1\nVITE_UNSPLASH_KEY=secret-1\n");
+    expect(read(root, ".gitignore")).toBe(".env.development.local\n");
+    expect(read(root, "neus.config.json")).not.toContain("secret");
+    expect(JSON.parse(read(root, "neus.config.json")).photos).toBe("unsplash");
+
+    // A rerun replaces the key's line only; one without a key keeps the service and the key.
+    const again = spawnSync(process.execPath, [path.resolve("cli/neus-ui.mjs"), "init", "--yes", "--photos", "unsplash"],
+      { cwd: root, encoding: "utf8", env: { ...process.env, NEUS_PHOTOS_KEY: "secret-2" } });
+    expect(again.stdout).toContain("(git ignores it)");
+    expect(read(root, ".env.development.local")).toBe("OTHER=1\nVITE_UNSPLASH_KEY=secret-2\n");
+    expect(init(root).status).toBe(0);
+    expect(JSON.parse(read(root, "neus.config.json")).photos).toBe("unsplash");
+    expect(read(root, ".env.development.local")).toContain("VITE_UNSPLASH_KEY=secret-2");
+
+    expect(init(root, "--photos", "openverse").stdout).not.toContain("Photo previews");
+    expect(JSON.parse(read(root, "neus.config.json")).photos).toBe("openverse");
+    expect(init(root, "--photos", "none").status).toBe(0);
+    expect(JSON.parse(read(root, "neus.config.json")).photos).toBeNull();
+  });
+
+  it("refuses a keyed service without NEUS_PHOTOS_KEY and an unknown one", () => {
+    const root = project({ devDependencies: { vite: "8" } }, ["src"]);
+    const env = { ...process.env };
+    delete env.NEUS_PHOTOS_KEY;
+    const run = (...args) => spawnSync(process.execPath, [path.resolve("cli/neus-ui.mjs"), "init", "--yes", "--agents", "codex", ...args],
+      { cwd: root, encoding: "utf8", env });
+    expect(run("--photos", "pixabay").stderr).toContain("--photos pixabay needs its key in NEUS_PHOTOS_KEY");
+    expect(run("--photos", "pexels").stderr).toContain("--photos must be pixabay, unsplash, openverse or none.");
   });
 });
 

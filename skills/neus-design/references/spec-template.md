@@ -10,6 +10,7 @@ Status: draft | building | delivered
 Framework: react | next | astro · Rendering: spa | ssr | rsc | islands
 Design system: <id from neus.config.json> · Color scheme: light | dark | both
 Brand: <brand from neus.config.json> · chosen from: <the directions offered>
+Inspiration: design/inspiration/board.md · mode: automatic | manual | exact | skipped · <the references kept>
 
 ## Answers
 The Phase 1 questions and the option the user chose for each.

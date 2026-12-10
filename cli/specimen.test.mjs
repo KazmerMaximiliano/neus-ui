@@ -40,16 +40,24 @@ describe("neus-ui specimen", () => {
     expect(files["src/neus/NeusSpecimen.tsx"]).toContain('const NAME = "Monte";');
   });
 
+  it("writes a client-only page in the host's source folder", () => {
+    const files = byFile(specimenFiles(project(["resources/js"]), config({ paths: { source: "resources/js", styles: "resources/css" } })));
+    expect(files["neus-specimen.html"]).toContain('<script type="module" src="/resources/js/neus/specimen.tsx"></script>');
+    expect(files["resources/js/neus/specimen.tsx"]).toContain('import "../../css/neus.overrides.css";');
+  });
+
   it.each([
     [{ framework: "next", rendering: "rsc" }, ["src/app"], ["src/app/neus-specimen/NeusSpecimen.tsx", "src/app/neus-specimen/page.tsx"], "/neus-specimen"],
     [{ framework: "next", rendering: "ssr" }, ["pages"], ["neus/NeusSpecimen.tsx", "pages/neus-specimen.tsx"], "/neus-specimen"],
     [{ framework: "astro", rendering: "islands" }, ["src"], ["src/neus/NeusSpecimen.tsx", "src/pages/neus-specimen.astro"], "/neus-specimen"],
     [{ framework: "react-router", rendering: "ssr" }, ["app"], ["app/neus/NeusSpecimen.tsx"], "/neus-specimen"],
+    [{ framework: "react", rendering: "islands", paths: { source: "resources/js", styles: "resources/css" } }, ["resources/js"],
+      ["resources/js/neus/NeusSpecimen.tsx"], "/neus-specimen"],
   ])("writes the route files for %o", (overrides, dirs, files, route) => {
     const result = specimenFiles(project(dirs), config(overrides));
     expect(result.files.map(({ file }) => file)).toEqual(files);
     expect(result.route).toBe(route);
-    if (overrides.framework === "react-router") expect(result.note).toContain("Add a route at /neus-specimen");
+    if (files.length === 1) expect(result.note).toContain("Add a route at /neus-specimen");
     if (overrides.framework === "next" && overrides.rendering === "ssr") {
       expect(byFile(result)["pages/neus-specimen.tsx"]).toContain('from "../neus/NeusSpecimen"');
     }

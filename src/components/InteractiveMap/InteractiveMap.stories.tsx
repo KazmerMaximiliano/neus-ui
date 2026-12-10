@@ -97,8 +97,8 @@ export const InteractiveMap: StoryObj<typeof InteractiveMapComponent> = {
     mapOptions: {},
 
     googleMapsApiKey: "",
-    initialCoordinates: "-31.4201,-64.1888",
-    initialAddress: "Plaza San Martín, Córdoba, Argentina",
+    initialCoordinates: "51.5079,-0.1281",
+    initialAddress: "Trafalgar Square, London",
     labels: {},
   },
 };

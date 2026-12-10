@@ -171,9 +171,10 @@ the project wrote.
   heading order by `as`. Section with `aria-labelledby` is a region landmark;
   Text with `lines` keeps the full text in the DOM.
 - MediaPlaceholder is one `role="img"` named by `label`, with the visible
-  label and the photo credit hidden from assistive technology. Its Pixabay
-  preview fetches only in the browser and keeps the placeholder while it
-  loads, when nothing matches and on errors.
+  label and the photo credit hidden from assistive technology. Its stock
+  photo preview (Pixabay, Unsplash or Openverse) fetches only in the browser, never shows a photo another frame
+  shows, and keeps the placeholder while it loads, when nothing matches and
+  on errors.
 - Spinner with `label` is a polite `role="status"` with that text visually
   hidden; without `label` it is `aria-hidden`. It slows down, never stops,
   under reduced motion. Button and IconButton `loading` already render one
@@ -219,14 +220,19 @@ the project wrote.
 - No inline background, color or border on interactive components.
 - One global theme owner per document (see the neus-design skill's
   `references/frameworks.md`).
-- `pixabayKey` is the development-only expression `npx neus-ui context` prints,
-  never a literal key or an unguarded variable: the key is visible in the
-  browser. A Pixabay preview is not a final picture; its MediaPlaceholder
-  stays marked `SAMPLE:`.
+- `photoKey` (or `pixabayKey`) is the development-only expression
+  `npx neus-ui context` prints, never a literal key or an unguarded variable:
+  the key is visible in the browser. `photoSource="openverse"` is gated the
+  same way. A stock photo preview is not a final picture; its
+  MediaPlaceholder stays marked `SAMPLE:`.
+- A shape the page draws behind a `cutout` MediaPlaceholder (an arch, a
+  circle, a panel) is decoration: an empty `aria-hidden` element or a
+  pseudo-element, on tokens, never a second image role.
 
 ## Library limitations (report once, tag `library`)
 
 - Button labels in the Neus system are uppercase with wide tracking by
   design; this is a system decision, not a project finding.
-- MediaPlaceholder previews Pixabay's 640 px photo, which looks soft in wide
-  frames; it is a design-time preview, not the delivered picture.
+- MediaPlaceholder previews a small copy of each photo (Pixabay's 640 px,
+  Openverse's thumbnail), which looks soft in wide frames; it is a
+  design-time preview, not the delivered picture.

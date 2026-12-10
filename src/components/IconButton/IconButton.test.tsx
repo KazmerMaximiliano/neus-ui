@@ -5,7 +5,7 @@ import { Plus,Settings } from "lucide-react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ThemeProvider } from "../../providers/ThemeProvider";
 import { IconButton } from "./IconButton";
-import type { ComponentProps } from "react";
+import type { ComponentProps, SVGProps } from "react";
 import { getIconButtonClasses } from "./IconButton.utils";
 
 afterEach(() => {
@@ -44,6 +44,16 @@ describe("IconButton", () => {
       renderIconButton();
       const button = screen.getByRole("button");
       expect(button.querySelector("svg")).toBeInTheDocument();
+    });
+
+    it("renders an icon from another set with its class, style and aria-hidden", () => {
+      // The shape of an @fluentui/react-icons icon: a plain function component of SVG props.
+      const Paw = (props: SVGProps<SVGSVGElement>) => <svg data-icon="paw" {...props} />;
+      render(<IconButton icon={Paw} label="Pets" iconClassName="mark" iconStyle={{ color: "red" }} />);
+      const icon = screen.getByRole("button", { name: "Pets" }).querySelector("[data-icon=paw]");
+      expect(icon).toHaveClass("icon-button-icon", "mark");
+      expect(icon).toHaveAttribute("aria-hidden", "true");
+      expect(icon).toHaveStyle({ color: "rgb(255, 0, 0)" });
     });
   });
 

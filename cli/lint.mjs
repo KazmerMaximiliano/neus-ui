@@ -90,7 +90,7 @@ export const lintFiles = (files, { tokens, classes, documented, allowedImports, 
       }
       if (FILLER_PATTERN.test(line)) report(file, at, "P1", "filler", "filler copy; write specific copy for this product");
       if (!isCss(file) && /\p{Emoji_Presentation}|\p{Extended_Pictographic}️/u.test(line)) {
-        report(file, at, "P1", "emoji", "emoji used as an icon; use a lucide-react icon");
+        report(file, at, "P1", "emoji", "emoji used as an icon; use an icon from the project's icon set");
       }
       if (/(\/\/|\{\/\*|\/\*)\s*SAMPLE:/.test(line)) samples.push({ file, line: at, text: line.trim() });
       if (!isCss(file) && /role=["']separator["']/.test(line)) report(file, at, "P1", "raw-element", "hand-made separator: use Separator");

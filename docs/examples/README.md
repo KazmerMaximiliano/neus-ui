@@ -2,60 +2,52 @@
 
 [Documentation](../README.md) · [Design with AI](../getting-started/ai-design.md)
 
-Five briefs used to build and check the `neus-design` skill, with the pages it produced.
-Each brief was run twice in a fresh Vite project: once on a built-in design system with a
-brand chosen during the session, and once in None mode, where the skill derived a design
-system for the project. The questions the skill asked were answered as a designer would
-(the brand direction it recommended, placeholders for photos, no invented facts).
+Two briefs from the [design evaluation](../../eval/README.md), each built with the `neus-design`
+skill and with Claude Design, side by side.
 
-| Example | Surface | Built-in system with a brand | Derived system (None mode) |
-| --- | --- | --- | --- |
-| [AuraFlow landing](./auraflow-landing/README.md) | Public page | Neus with the brand *Salvia y papel* | Derived system *AuraFlow Sand* on Neus |
-| [Social media dashboard](./social-dashboard/README.md) | App screen | Neus with the brand *Esmeralda analítico* | Derived system *Bento tonal* on Neus |
-| [Home energy savings calculator](./energy-widget/README.md) | App widget | Neus with the brand *Hogar cálido* | Derived system *Musgo* on Apple |
-| [Jornadas Frontend Córdoba 2027](./conference-landing/README.md) | Public page | Neus with the brand *Ladrillo de la Docta* | Derived system *Programa* on Vercel |
-| [Veterinaria Los Aromos](./vet-clinic-page/README.md) | Public page | Neus with the brand *Aromo y monte* | Derived system *Los Aromos* on Neus |
+## How it was tested
 
-## Run a brief yourself
+Every version, in neus-ui and in Claude Design, was generated with Claude Opus 5.5 at high effort.
 
-1. Create a project and install the library:
+**neus-design.** Each brief ran in a new Vite + React project with neus-ui installed from this
+repository and `npx neus-ui init` set to the built-in Neus system. Claude Code started with only
+the project's settings, so no personal skills or plugins took part:
 
-   ```bash
-   pnpm create vite my-page --template react-ts
-   cd my-page
-   pnpm add neus-ui
-   ```
+```bash
+claude --setting-sources project,local
+```
 
-2. Set it up. Choose a design system for the first variant, or None for the second:
+The prompt was `/neus-design` followed by the brief, word for word. Every question the skill
+asked was answered with its recommended option, and no fact the brief lacked was invented. The
+pictures were placeholders previewed with Pixabay photos while the page was designed. Nobody
+stepped in until the skill delivered. On its own, the skill:
 
-   ```bash
-   npx neus-ui init
-   ```
+- searched the web for references;
+- chose a lead reference;
+- built a new brand from it;
+- wrote the page with neus components;
+- checked the page with `npx neus-ui lint`, `npx neus-ui shot` and the `neus-reviewer` subagent.
 
-   Wire the stylesheets, `NeusRoot` and the font link it prints, or let the skill do it.
+**Claude Design.** Each brief went to a new Claude Design project, and the page it exported was
+opened in Chrome.
 
-3. Open Claude Code (`/neus-design`) or the Codex CLI (`$neus-design`) in the project and paste
-   the brief exactly as written, with no extra instructions. Answer the skill's questions;
-   its recommended option is first in every list.
+Both pages are full-page screenshots at 1440 px wide: the neus page from `npx neus-ui shot`, and
+the Claude Design export from the same Chrome at the same width.
 
-4. When it delivers, check the result:
+## Veterinaria Los Aromos
 
-   ```bash
-   npx neus-ui lint          # contract breaks, raw elements, component coverage
-   npx neus-ui shot /        # screenshots at 1440 and 390 px in .neus/shots/
-   ```
+```text
+A page for 'Veterinaria Los Aromos', a neighborhood veterinary clinic in Rosario, at Bv. Oroño 1450. It is open Monday to Friday from 9 am to 8 pm and Saturdays from 9 am to 1 pm, with an emergency phone line.
+It must include a hero with a CTA to book an appointment, the services (check-ups, vaccination, minor surgery and grooming), the team of three veterinarians, client reviews, the location with the opening hours and a form to book an appointment with name, phone, pet, reason and preferred date.
+```
 
-   Compare the screenshots with the reference pages here. Your page will differ: the skill
-   builds each brand and composition for the brief, and the questions change the result.
+![Veterinaria Los Aromos: Claude Design on the left, neus-design on the right](./vet-clinic-page.jpg)
 
-## About the reference code
+## AuraFlow
 
-Each variant folder holds the files the session wrote, as it wrote them: the page, the theme
-and root files `neus-ui init` created, the overrides or derived system, and the spec. Example
-content the brief did not give (testimonials, names, team members) is marked `SAMPLE:` in the
-code. To run one, copy its `src/`, `index.html`, `neus.config.json` and `design/` into a Vite
-project with neus-ui and `lucide-react` installed, then start the dev server.
+```text
+A minimalist, modern landing page for a startup called 'AuraFlow', an AI meditation app aimed at stressed young professionals.
+It must include a Hero section with a main call to action (CTA), three key features with icons, user testimonials and a simple signup form.
+```
 
-The screenshots were taken with `neus-ui shot` conditions (full page, 1440 and 390 px wide) on the
-library version in this repository. These folders are documentation only: they are not part of
-the npm package and are not linted with the library code.
+![AuraFlow: Claude Design on the left, neus-design on the right](./auraflow-landing.jpg)

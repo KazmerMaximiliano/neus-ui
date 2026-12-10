@@ -79,7 +79,7 @@ neus-ui/
 │   ├── index.ts                 [FILE] Library entry point (`neus-ui`)
 │   ├── sections.ts              [FILE] Sections entry (`neus-ui/sections`)
 │   └── theme.ts                 [FILE] Server-safe entry (`neus-ui/theme`), no React or CSS
-├── cli/                         [DIRECTORY] `neus-ui` CLI (init, shot, context, docs, lint, design, specimen) and the project templates it writes
+├── cli/                         [DIRECTORY] `neus-ui` CLI (init, inspire, shot, clean, context, docs, lint, design, specimen) and the project templates it writes
 ├── skills/                      [DIRECTORY] neus-design and neus-audit Agent Skills installed by `neus-ui init`
 ├── agents/                      [DIRECTORY] neus-reviewer subagent for Claude Code (.md) and Codex (.toml)
 ├── .storybook/                  [DIRECTORY] Storybook configuration
@@ -244,7 +244,7 @@ WeekCalendarRow lives under WeekCalendar but remains a named package export.
 | Grid             | src/components/Grid/                                    | STABLE | Responsive columns or auto-fit minimum width                                                                            |
 | Section          | src/components/Section/                                 | STABLE | Default/subtle/accent/brand/inverse bands, vertical rhythm, inner Container                                             |
 | Separator        | src/components/Separator/                               | STABLE | Horizontal or vertical line with the separator role, or decorative; recipe color, thickness and spacing                 |
-| MediaPlaceholder | src/components/MediaPlaceholder/                        | STABLE | Sized stand-in for a missing picture, labelled with what it will show; optional Pixabay design-time preview with credit |
+| MediaPlaceholder | src/components/MediaPlaceholder/                        | STABLE | Sized stand-in for a missing picture, labelled with what it will show; optional stock photo preview (Pixabay, Unsplash, Openverse) with credit |
 | Popover          | src/components/Popover/                                 | STABLE | Non-modal dialog anchored to a Button trigger, four placements that flip, controlled or not                             |
 | Radio            | src/components/Radio/                                   | STABLE | Native radio with label and help text, controlled or uncontrolled; alone or inside RadioGroup                           |
 | RadioGroup       | src/components/RadioGroup/                              | STABLE | Fieldset with the radiogroup role around Radio: legend, shared name, arrow keys, orientation, errors                    |
@@ -800,7 +800,8 @@ For agents needing additional information:
 | Installation and onboarding                           | [Getting started](./docs/getting-started/README.md)                                                  |
 | Components and public sections                        | [Component catalog](./docs/components/README.md); individual docs/components/ComponentName.md guides |
 | Public page sections (`neus-ui/sections`)             | [Sections](./docs/sections/README.md)                                                                |
-| Briefs for the design skill and the pages it produced | [Examples](./docs/examples/README.md)                                                                |
+| The design skill beside Claude Design on two briefs   | [Examples](./docs/examples/README.md)                                                                |
+| Evaluating the AI design kit (not shipped)            | [Design evaluation](./eval/README.md)                                                                |
 | Application and form layouts                          | [Templates](./docs/templates/README.md)                                                              |
 | Provider, scopes and runtime colors                   | [ThemeProvider](./docs/design/theme-provider.md)                                                     |
 | Per-part classes/styles and CSS cascade               | [Customization](./docs/design/customization.md)                                                      |

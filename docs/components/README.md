@@ -21,7 +21,7 @@ Each guide covers behavior, props, anatomy, per-part classes/styles and CSS toke
 | [AvatarGroup](./AvatarGroup.md) | Overlapping avatars with a +N count. |
 | [List](./List.md) | Rows of static content with leading and trailing parts, plain or divided. |
 | [ListItem](./ListItem.md) | A List row: leading content, title, description and trailing content. |
-| [MediaPlaceholder](./MediaPlaceholder.md) | Sized frame that stands in for a picture not taken yet and says what it will show; previews a Pixabay photo during design. |
+| [MediaPlaceholder](./MediaPlaceholder.md) | Sized frame that stands in for a picture not taken yet and says what it will show; previews a stock photo (Pixabay, Unsplash or Openverse) during design. |
 
 ## Actions and status
 

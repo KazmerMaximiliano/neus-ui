@@ -40,6 +40,13 @@ describe("Hero", () => {
     expect(screen.getByRole("img", { name: "Pic" }).parentElement).toHaveClass("hero__media");
   });
 
+  it("renders children after the note in the text column", () => {
+    render(<Hero title="T" note="N"><p>1,200 pets a year</p></Hero>);
+    const row = screen.getByText("1,200 pets a year");
+    expect(row.parentElement).toHaveClass("hero__body");
+    expect(row.previousElementSibling).toHaveTextContent("N");
+  });
+
   it("forwards Section props, refs and every part hook", () => {
     const ref = createRef<HTMLElement>();
     const { container } = render(
@@ -61,7 +68,7 @@ describe("Hero", () => {
 
   it("renders its story", () => {
     render(<HeroStory />);
-    expect(screen.getByRole("img", { name: /Vet examining a dog/ })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: /The subject at work/ })).toBeInTheDocument();
   });
 
   it("requires a title", () => {

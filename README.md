@@ -39,7 +39,8 @@ npx neus-ui init
 action colors, the language and your coding agents. It writes the theme files for Vite,
 Next.js or Astro and installs the `neus-design` and `neus-audit` skills plus a
 `neus-reviewer` subagent. Then design from Claude Code with `/neus-design`, or from the Codex
-CLI with `$neus-design`. The skill asks about the brand, the composition and pictures before
+CLI with `$neus-design`. The skill starts from inspiration (designs it finds, ones you give
+it, or one to follow exactly), asks about the brand, the composition and pictures before
 building, and checks its work with the commands below.
 
 | Command | Purpose |
@@ -47,7 +48,9 @@ building, and checks its work with the commands below.
 | `npx neus-ui init` | Set up or change the system, palette, theme files, skills and subagent |
 | `npx neus-ui context` · `npx neus-ui docs <Name>` | The active system, catalog and rules; one component's guide |
 | `npx neus-ui lint` | Contract breaks (P0), raw elements a component replaces, component coverage |
+| `npx neus-ui inspire <url\|file>...` | Design references captured with their colors and faces on one contact sheet |
 | `npx neus-ui shot <route>` | Screenshots at 1440 and 390 px with the problems measured |
+| `npx neus-ui clean` | Stop the dev server and delete the captures and screenshots in `.neus/` |
 | `npx neus-ui design build` · `npx neus-ui specimen` | None mode: compile the derived system; preview it |
 
 ## Documentation
@@ -65,7 +68,7 @@ building, and checks its work with the commands below.
 | [Components](./docs/components/README.md)              | All 70 public components/sections, complete props, anatomy and token references |
 | [Sections](./docs/sections/README.md)                  | `neus-ui/sections`: header, hero, features, testimonials, call to action and footer for public pages |
 | [Templates](./docs/templates/README.md)                | AppTemplate and FormTemplate composition and responsive layouts                 |
-| [Examples](./docs/examples/README.md)                  | Five briefs to try the design skill, with the pages it produced and their code |
+| [Examples](./docs/examples/README.md)                  | Two briefs built with the design skill and with Claude Design, side by side     |
 | [Contributing](./docs/contributing/README.md)          | Development, testing, DESIGN.md authoring and releasing                         |
 
 Documentation is plain Markdown and needs no server. Storybook provides the interactive

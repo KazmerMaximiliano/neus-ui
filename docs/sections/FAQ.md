@@ -13,11 +13,11 @@ import { FAQ, SectionHeader } from "neus-ui/sections";
 
 export const Questions = () => (
   <Section aria-labelledby="faq-title">
-    <SectionHeader titleId="faq-title" title="Before your first visit" />
+    <SectionHeader titleId="faq-title" title="Before you start" />
     <FAQ
       items={[
-        { question: "Do I need an appointment?", answer: "For check-ups, yes. Emergencies are seen at any time." },
-        { question: "Which pets do you treat?", answer: "Dogs, cats, rabbits and small rodents." },
+        { question: "How long does it take?", answer: "Most requests are answered the same day." },
+        { question: "Can I cancel at any time?", answer: "Yes, from your account, with no fee." },
       ]}
     />
   </Section>

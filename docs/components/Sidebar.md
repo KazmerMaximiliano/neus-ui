@@ -95,7 +95,7 @@ package export.
 ```ts
 type SidebarItem = {
   readonly label: string;
-  readonly icon?: ForwardRefExoticComponent<Omit<LucideProps, "ref"> & RefAttributes<SVGSVGElement>>;
+  readonly icon?: IconButtonIcon; // an icon component from any set; CSS sets its size
   readonly href?: string;
   readonly onClick?: () => void;
   readonly active?: boolean;

@@ -21,7 +21,7 @@ Markdown; read them in GitHub or an editor without starting a server.
 | [Components](./components/README.md) | All 70 components and public subcomponents, props, anatomy, states and complete token inventories |
 | [Sections](./sections/README.md) | `neus-ui/sections`: SiteHeader, Hero, SectionHeader, FeatureList, TestimonialList, CallToAction and SiteFooter for public pages |
 | [Templates](./templates/README.md) | AppTemplate and FormTemplate composition, responsive behavior and styling |
-| [Examples](./examples/README.md) | Five briefs for the `neus-design` skill, how to run them, and the pages it produced with their code |
+| [Examples](./examples/README.md) | Two briefs built with the `neus-design` skill and with Claude Design, side by side, and how they were tested |
 | [CSS tokens](./design/tokens.md) | Shared foundations, semantic roles and runtime palette variables |
 | [Design guide index](./design/README.md) | Consumer theming and customization guides |
 
