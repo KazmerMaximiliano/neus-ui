@@ -8,6 +8,15 @@ breaking change.
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-12-10
+
+The AI design kit's new workflow. neus-design gathers inspiration before the brand and the
+brief, carries the lead reference into every section of the page and reviews each one against
+the inspiration board; `npx neus-ui init` sets the stock photo service MediaPlaceholders preview
+while a page is designed; `npx neus-ui clean` deletes what a session captured. Components keep
+their API, and `pixabayKey` and an existing `*_PIXABAY_KEY` keep working. Run `npx neus-ui init`
+again in a project to update its skills, agents and templates and to choose a photo service.
+
 ### Added
 
 - `npx neus-ui shot --sections` also cuts every top-level block of the page (the header, each
@@ -39,12 +48,11 @@ breaking change.
   islands rendering by how it renders. `init` writes client-only hosts' files in the folder of
   their client code (`paths.source`, `--source <dir>`; Laravel's `resources/js` is found on its
   own), writes the Astro layout only for Astro, and points an unknown host at the file that
-  renders `<html>`. `neus-ui context` names the Pixabay variable by the host's bundler
-  (Rsbuild included) and, for a host it does not know, asks for the host's own prefix. A key
-  under a prefix the host does not expose (`VITE_` in Next.js) is reported to be renamed
-  instead of turning previews on, `git check-ignore` decides whether context warns that the
-  key's file is not ignored, and the skill appends the key's line to an existing env file
-  instead of rewriting it.
+  renders `<html>`. `neus-ui context` names the stock photo key's variable by the host's
+  bundler (Rsbuild included) and, for a host it does not know, asks for the host's own prefix.
+  A key under a prefix the host does not expose (`VITE_` in Next.js) is reported to be renamed
+  instead of turning previews on, and `git check-ignore` decides whether context warns that the
+  key's file is not ignored.
 - `npx neus-ui inspire <url|file>...` captures design references into `.neus/inspiration/`:
   the pictures of a Dribbble, Pinterest, One Page Love or Contra entry, the live site an
   Awwwards entry links to, the whole of any other page or `.html` export at 1440 px (scrolled
@@ -86,15 +94,12 @@ breaking change.
   questions describe what the page takes without naming
   references the user has not seen. `neus-reviewer` checks the render against the lead, and
   an exact build against its reference.
-- The design questions offer a Pixabay key when a public page has none: neus-design writes it
-  to `.env.development.local` with the framework's variable, which `npx neus-ui context --for
-  page` names.
 - `npx neus-ui shot` reports blocks laid over the top third of a picture, where a card would
   hide a face or a head, measured in the picture's painted area; text another block is painted
   over, measured after each scroll so pictures that load on the way do not move it; cards side
   by side whose titles start at different depths; cards of one list off its grid (a staircase,
-  a zig-zag, a centered last row); and MediaPlaceholders that previewed nothing though the project has a Pixabay key. With
-  a key it waits for the previews, and it keeps the page's storage in
+  a zig-zag, a centered last row); and MediaPlaceholders that previewed nothing though the project previews from a stock photo
+  service. With a service it waits for the previews, and it keeps the page's storage in
   `.neus/browser-state.json` so previews stay cached and identical between rounds.
 - `npx neus-ui shot --compare <image>` writes `<route>-compare.png`: a reference on the left
   and the top of the widest shot on the right, cut to the reference's proportions. `--frame
@@ -123,9 +128,8 @@ breaking change.
 - neus-design no longer asks for a Pixabay key in its questions: `npx neus-ui context` names the
   service init set and the props each placeholder takes, and says to run init when previews are
   off. The user's own photos stay the first source.
-
 - `MediaPlaceholder` never previews one photo in two frames: each takes the best match no other
-  frame shows, from the ten Pixabay returns, and a frame whose matches are all taken keeps its
+  frame shows, from the ten results the service returns, and a frame whose matches are all taken keeps its
   placeholder.
 - `IconButton` `icon` and Sidebar item `icon` take an icon component from any set
   (`IconButtonIcon` is any component that accepts a class, a style and `aria-hidden`), not only
@@ -134,19 +138,11 @@ breaking change.
   Material icons, Font Awesome, Iconify and more), so neus-design never installs a second set,
   and asks for one only when the code has no icon components of its own either.
 - neus-design writes every question and option in the user's language, the ones it describes
-  (leave the facts out, keep the system, preview with Pixabay) included. In plan mode it writes
+  (leave the facts out, keep the system) included. In plan mode it writes
   nothing but the plan: the questions that need no captures, the spec's sections and the files
-  to change, then captures and builds once the user approves. It stops the dev server
-  `neus-ui shot` started when it delivers and gives the dev command and the route instead.
-
-### Fixed
-
-- `Grid` and `Stack` rendered as lists reset their margin and padding without specificity, so a
-  page class that moves the list (a negative margin to overlap a picture) takes effect.
-
-## [2.16.0] - Unreleased
-
-### Changed
+  to change, then captures and builds once the user approves. When it delivers, it stops
+  the dev server `neus-ui shot` started (through `npx neus-ui clean`) and gives the dev command
+  and the route instead.
 
 - neus-design writes the page in the project's `language` and no longer asks about it. In
   the question about missing facts, leaving them out is now the recommended option. In None
@@ -156,7 +152,12 @@ breaking change.
 - neus-audit and neus-reviewer print findings as plain `file:line` lines, without Markdown
   links or bold, so terminals and scripts can read them.
 
-## [2.15.0] - Unreleased
+### Fixed
+
+- `Grid` and `Stack` rendered as lists reset their margin and padding without specificity, so a
+  page class that moves the list (a negative margin to overlap a picture) takes effect.
+
+## [2.15.0] - 2026-11-22
 
 ### Added
 
@@ -716,7 +717,9 @@ First public release on npm.
 - Five reference examples with the pages the design skill produced, on a built-in system
   with a brand and on a derived system.
 
-[Unreleased]: https://github.com/KazmerMaximiliano/neus-ui/compare/v2.10.0...HEAD
+[Unreleased]: https://github.com/KazmerMaximiliano/neus-ui/compare/v3.0.0...HEAD
+
+[3.0.0]: https://github.com/KazmerMaximiliano/neus-ui/compare/v2.15.0...v3.0.0
 [2.15.0]: https://github.com/KazmerMaximiliano/neus-ui/compare/v2.14.0...v2.15.0
 [2.14.0]: https://github.com/KazmerMaximiliano/neus-ui/compare/v2.13.0...v2.14.0
 [2.13.0]: https://github.com/KazmerMaximiliano/neus-ui/compare/v2.12.0...v2.13.0
