@@ -1,5 +1,5 @@
 ---
-name: neus-audit
+name: neus-ui-audit
 description: Audit interface code built with neus-ui for accessibility, the Vercel Web Interface Guidelines, design-system compliance and generated-look tells, and report findings as file:line with P0/P1/P2 severity. Use when the user asks to review, audit or check UI, accessibility, UX or design quality, and as the verification step of the neus-design skill.
 license: Apache-2.0
 metadata:
@@ -7,7 +7,7 @@ metadata:
   managed-by: "neus-ui init (rewritten on every run; put project rules in AGENTS.md)"
 ---
 
-# Neus audit
+# Neus UI audit
 
 Review the files or route the user names. With no argument, audit the files
 changed since the last commit (`git diff --name-only HEAD` plus untracked

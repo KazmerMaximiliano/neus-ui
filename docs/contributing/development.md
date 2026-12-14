@@ -56,6 +56,7 @@ validation policy.
 pnpm test
 pnpm test:unit
 pnpm test:design-systems
+pnpm test:storybook
 pnpm test:watch
 pnpm test:coverage
 pnpm lint

@@ -19,8 +19,9 @@ and the rest of this skill disagree, this file wins.
 - `neus.config.json` at the project root, or `neus-ui` in the dependencies of
   `package.json`.
 - `npx neus-ui init` writes `neus.config.json`, installs the `neus-design` and
-  `neus-audit` skills and the `neus-reviewer` subagent in the project, and adds
-  a managed block to `AGENTS.md`. That block is a project rule (precedence 2).
+  `neus-ui-audit` skills (`neus-audit` before neus-ui 4.0) and the
+  `neus-reviewer` subagent in the project, and adds a managed block to
+  `AGENTS.md`. That block is a project rule (precedence 2).
 - The CLI is `npx neus-ui <command>` from neus-ui 2.0. Version 1.x ships the
   same commands as `npx neus <command>`, so check the installed version.
 - When neus-ui is a dependency but `neus.config.json` is missing, `neus-ui init`

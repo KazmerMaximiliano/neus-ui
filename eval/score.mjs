@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Scores neus-design runs and the neus-reviewer / neus-audit review. See README.md.
+// Scores neus-design runs and the neus-reviewer / neus-ui-audit review. See README.md.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import {
@@ -34,9 +34,9 @@ const VARIANTS = ["brand", "derived"];
 const RUNNERS = ["claude-reviewer", "claude-audit", "codex-reviewer"];
 // Where `neus-ui init` puts the kit for each agent (cli/init.mjs), from this repository's sources.
 const KIT = [
-  ["skills/neus-design", ".claude/skills/neus-design"], ["skills/neus-audit", ".claude/skills/neus-audit"],
+  ["skills/neus-design", ".claude/skills/neus-design"], ["skills/neus-ui-audit", ".claude/skills/neus-ui-audit"],
   ["agents/neus-reviewer.md", ".claude/agents/neus-reviewer.md"],
-  ["skills/neus-design", ".agents/skills/neus-design"], ["skills/neus-audit", ".agents/skills/neus-audit"],
+  ["skills/neus-design", ".agents/skills/neus-design"], ["skills/neus-ui-audit", ".agents/skills/neus-ui-audit"],
   ["agents/neus-reviewer.toml", ".codex/agents/neus-reviewer.toml"],
 ];
 // The language README's `neus-ui init --language en` gives every project.
@@ -293,8 +293,9 @@ export const processChecks = (events, {
   const interventions = typed.filter((event) => !command ? event !== typed[0] : event.index > command.index).length;
 
   // Reading the audit's rules before building is preparation; the audit runs on screens that exist.
-  const auditAt = indexed.find((event) => event.index > (screenWrites[0]?.index ?? -1) && ((event.kind === "skill" && event.name === "neus-audit") ||
-    (event.kind === "read" && /neus-audit\/SKILL\.md$/.test(event.file)) || (event.kind === "bash" && /neus-audit\/SKILL\.md/.test(event.cmd))))?.index ?? -1;
+  // Transcripts recorded before 4.0.0 call the skill neus-audit.
+  const auditAt = indexed.find((event) => event.index > (screenWrites[0]?.index ?? -1) && ((event.kind === "skill" && /^neus-(ui-)?audit$/.test(event.name)) ||
+    (event.kind === "read" && /neus-(ui-)?audit\/SKILL\.md$/.test(event.file)) || (event.kind === "bash" && /neus-(ui-)?audit\/SKILL\.md/.test(event.cmd))))?.index ?? -1;
   const reviewer = indexed.find((event) => event.kind === "agent" && event.type === "neus-reviewer");
 
   // Docs: every neus component the final code imports has its guide read (a part counts under its family).
@@ -1097,7 +1098,7 @@ const run = async (target, { label, kit, likeness = "3", budget = "60" }) => {
 };
 
 // ---------------------------------------------------------------------------------------------
-// review: seeded defects for neus-reviewer and neus-audit.
+// review: seeded defects for neus-reviewer and neus-ui-audit.
 
 /** Applies one defect to a file's text; `line` is the first line that differs (1-based). */
 export const applyDefect = (text, find, replace) => {
@@ -1167,7 +1168,7 @@ const runReviewer = (runner, fixture, inputs, budget) => {
       "-o", out, `Delegate to the neus-reviewer agent (.codex/agents/neus-reviewer.toml) and return its report unchanged. ${inputs}`], options);
     return { text: readFileSync(out, "utf8"), cost: null };
   }
-  const prompt = runner === "claude-audit" ? `/neus-audit ${inputs}` : inputs;
+  const prompt = runner === "claude-audit" ? `/neus-ui-audit ${inputs}` : inputs;
   const out = JSON.parse(execFileSync("claude", [
     "-p", prompt, ...(runner === "claude-reviewer" ? ["--agent", "neus-reviewer"] : []),
     "--permission-mode", "dontAsk", "--allowedTools", ...allowed, ...(runner === "claude-audit" ? ["Write(design/audits/**)", "Edit(design/audits/**)"] : []),
@@ -1360,7 +1361,7 @@ const selftest = () => {
     tool("Read", { file_path: "/p/.neus/shots/index-1440.png" }),
     tool("Read", { file_path: "/p/.neus/shots/index-390.png" }),
     tool("Read", { file_path: "/p/.neus/shots/sections/index-1440-01-header.png" }),
-    tool("Skill", { skill: "neus-audit" }),
+    tool("Skill", { skill: "neus-ui-audit" }),
     tool("Agent", { subagent_type: "neus-reviewer", prompt: "…" }, "agent1"),
     { type: "user", isCompactSummary: true, message: { content: "This session is being continued from a previous conversation." } },
   ];

@@ -47,6 +47,7 @@ release, with the replacement in the changelog, and removed in the next major.
    pnpm build              # first: the CLI tests import dist/theme.js
    pnpm test:unit
    pnpm test:design-systems
+   pnpm test:storybook
    npm pack --dry-run      # review the file list: dist, cli, skills, agents, docs, notices
    ```
 

@@ -21,12 +21,26 @@ pnpm test:unit
 # Computed CSS, nested theme scopes, and keyboard interactions in Chromium
 pnpm test:design-systems
 
+# Every story in Chromium
+pnpm test:storybook
+
 # Watch mode (re-runs on file change)
 pnpm test:watch
 
 # Coverage report
 pnpm test:coverage
 ```
+
+## When the suites run
+
+| Moment | What runs |
+| --- | --- |
+| Commit | ESLint on the staged files ([pre-commit hook](../../.husky/pre-commit)). It stages nothing: run `git add` first |
+| Pull request | Every check and suite ([CI](../../.github/workflows/ci.yml)). A new push cancels the previous run, and the browser suites are skipped when only `docs/`, `skills/`, `agents/`, `.agents/`, `eval/` or Markdown files at the root change |
+| Push to `main` | Only the Storybook build and deployment |
+| Version tag | Every check and suite again, before publishing to npm ([release](../../.github/workflows/release.yml)) |
+
+A push to a branch without a pull request runs nothing: run the suites locally or open one.
 
 ## Storybook Type Checking
 

@@ -257,7 +257,7 @@ describe("DateInput accessibility and parts", () => {
     const field = screen.getByRole("button", { name: /^Birthday / });
     expect(field).toHaveAttribute("aria-haspopup", "dialog");
     expect(field).toHaveAccessibleName(
-      `Birthday ${new Date(2024, 0, 15).toLocaleDateString()}`,
+      `Birthday ${new Date(2024, 0, 15).toLocaleDateString("en-US")}`,
     );
   });
 

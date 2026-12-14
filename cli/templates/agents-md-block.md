@@ -10,8 +10,8 @@ The UI uses neus-ui on {{SYSTEM}}. The design contract is `neus.config.json`.
   one. How the code is written (files, names, types, tests) follows this
   project's code rules or its code-style skill.
 - To design, build or restyle any screen, use the `neus-design` skill; to
-  review or audit UI, use `neus-audit` (Claude Code: `/neus-design`,
-  `/neus-audit`; Codex: `$neus-design`, `$neus-audit`).
+  review or audit UI, use `neus-ui-audit` (Claude Code: `/neus-design`,
+  `/neus-ui-audit`; Codex: `$neus-design`, `$neus-ui-audit`).
 - After building a new public page, a new product or a multi-screen flow
   (neus-design's full mode), delegate a fresh-eyes review to the
   `neus-reviewer` subagent. For any other change, only when the user asks.

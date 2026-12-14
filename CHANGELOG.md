@@ -8,6 +8,20 @@ breaking change.
 
 ## [Unreleased]
 
+## [4.0.0] - 2026-12-13
+
+The audit skill is now `neus-ui-audit`, after the library it audits. Nothing else breaks:
+components, props, tokens and the CLI are unchanged. To migrate, run `npx neus-ui init` once.
+
+### Changed
+
+- **Breaking:** the `neus-audit` skill is now `neus-ui-audit` (Claude Code: `/neus-ui-audit`;
+  Codex: `$neus-ui-audit`). The old name read as a general audit, and the skill only audits
+  interfaces built with neus-ui. Its passes, severities and report format are the same.
+  `npx neus-ui init` installs it, updates `neus-design`, `neus-reviewer` and the `AGENTS.md`
+  block to call it, and removes the `neus-audit` copy an earlier version installed; a skill of
+  that name your project wrote stays. Replace the old name in your own prompts and scripts.
+
 ## [3.0.0] - 2026-12-10
 
 The AI design kit's new workflow. neus-design gathers inspiration before the brand and the
@@ -717,8 +731,9 @@ First public release on npm.
 - Five reference examples with the pages the design skill produced, on a built-in system
   with a brand and on a derived system.
 
-[Unreleased]: https://github.com/KazmerMaximiliano/neus-ui/compare/v3.0.0...HEAD
+[Unreleased]: https://github.com/KazmerMaximiliano/neus-ui/compare/v4.0.0...HEAD
 
+[4.0.0]: https://github.com/KazmerMaximiliano/neus-ui/compare/v3.0.0...v4.0.0
 [3.0.0]: https://github.com/KazmerMaximiliano/neus-ui/compare/v2.15.0...v3.0.0
 [2.15.0]: https://github.com/KazmerMaximiliano/neus-ui/compare/v2.14.0...v2.15.0
 [2.14.0]: https://github.com/KazmerMaximiliano/neus-ui/compare/v2.13.0...v2.14.0
