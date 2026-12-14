@@ -110,13 +110,13 @@ Pick the mode before Phase 1 and say which one in a line:
 
 - **Full**: a new public page, a new product, a multi-screen flow, or when
   the user asks for a spec or a review. Every phase below: questions, spec,
-  build, then `neus-ui lint`, the visual loop, the `neus-audit` skill and the
+  build, then `neus-ui lint`, the visual loop, the `neus-ui-audit` skill and the
   `neus-reviewer` subagent.
 - **Quick**: everything else, such as one app screen, a widget, a
   refinement or a local change. Ask only the brand question when `brand` is
   `null` (after the inspiration step, and what the brief truly leaves open), skip the spec file and
   record the decisions in the delivery, build, then verify with the type
-  check, `neus-ui lint` and the visual loop. Run `neus-audit` and the reviewer
+  check, `neus-ui lint` and the visual loop. Run `neus-ui-audit` and the reviewer
   only when the user asks. In None mode, quick still derives the system with
   every step of Phase 2, the specimen included.
 
@@ -372,8 +372,8 @@ landmark, an inline `strong`), styled with neus tokens.
    reports contract breaks (P0), raw elements a neus component replaces (P1)
    and the component coverage. Fix every P0 and replace the raw elements it
    lists, and run lint again after your last edit so the delivery reports the
-   final code. In full mode, then run the `neus-audit` skill on the changed
-   files (in Codex, follow `.agents/skills/neus-audit/SKILL.md`) and fix its
+   final code. In full mode, then run the `neus-ui-audit` skill on the changed
+   files (in Codex, follow `.agents/skills/neus-ui-audit/SKILL.md`) and fix its
    P0 and the P1 items in scope. Reading its rules while you build does not
    replace this review.
 2. Look at the render. This is mandatory for every new or redesigned page or

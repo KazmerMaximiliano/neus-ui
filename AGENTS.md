@@ -80,7 +80,7 @@ neus-ui/
 │   ├── sections.ts              [FILE] Sections entry (`neus-ui/sections`)
 │   └── theme.ts                 [FILE] Server-safe entry (`neus-ui/theme`), no React or CSS
 ├── cli/                         [DIRECTORY] `neus-ui` CLI (init, inspire, shot, clean, context, docs, lint, design, specimen) and the project templates it writes
-├── skills/                      [DIRECTORY] neus-design and neus-audit Agent Skills installed by `neus-ui init`
+├── skills/                      [DIRECTORY] neus-design and neus-ui-audit Agent Skills installed by `neus-ui init`
 ├── agents/                      [DIRECTORY] neus-reviewer subagent for Claude Code (.md) and Codex (.toml)
 ├── .storybook/                  [DIRECTORY] Storybook configuration
 ├── package.json                 [FILE] Dependencies and scripts
@@ -324,6 +324,7 @@ and the list variant reaches its items through a `.context.ts` file.
 | -------------------- | --------------- | --------------------- | --------------------------- |
 | `pnpm test`          | All tests       | Single run            | Pass/fail                   |
 | `pnpm test:unit`     | Unit tests only | Single run            | Pass/fail                   |
+| `pnpm test:storybook` | Every story in Chromium | Single run   | Pass/fail                   |
 | `pnpm test:watch`    | All tests       | Watch mode            | Pass/fail + rerun on change |
 | `pnpm test:coverage` | All tests       | Single run + coverage | coverage/ directory         |
 
@@ -644,7 +645,7 @@ is done only when all six design systems style it through tokens and the AI desi
 - [ ] List any runtime custom property in `src/tests/css-tokens.test.ts`
 - [ ] Add a browser suite in `src/design-systems/tests/` for six systems in light and dark
 - [ ] Run `pnpm lint` - must pass
-- [ ] Run `pnpm test:unit` and `pnpm test:design-systems` - must pass
+- [ ] Run `pnpm test:unit`, `pnpm test:design-systems` and `pnpm test:storybook` - must pass
 
 ### Post-implementation
 
@@ -657,7 +658,7 @@ is done only when all six design systems style it through tokens and the AI desi
 - [ ] Update AGENTS.md COMPONENT INVENTORY and the component counts in README.md, docs/README.md, docs/getting-started/introduction.md and docs/components/README.md
 - [ ] Remove its row from BACKLOG.md
 - [ ] Add a row to the "Need → component" table in `skills/neus-design/SKILL.md`
-- [ ] Update `skills/neus-design/references/customization.md` (Level 0), `patterns.md` where it changes a pattern, and the "Already handled" list in `skills/neus-audit/references/neus-rules.md`
+- [ ] Update `skills/neus-design/references/customization.md` (Level 0), `patterns.md` where it changes a pattern, and the "Already handled" list in `skills/neus-ui-audit/references/neus-rules.md`
 - [ ] Teach `neus-ui lint` the raw element it replaces (`RAW_TO_COMPONENT` or a line check in `cli/lint.mjs`) and add it to `cli/templates/NeusSpecimen.tsx`
 - [ ] Validate both skills with `uvx --from skills-ref agentskills validate skills/<name>`
 

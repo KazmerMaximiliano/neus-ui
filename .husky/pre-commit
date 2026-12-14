@@ -1,7 +1,2 @@
-# Run tests — block commit if they fail
-
-pnpm test
-
-# Stage all generated/updated files
-
-git add .
+# Lint the staged files. CI runs the test suites on each pull request; see docs/contributing/testing.md.
+git diff --cached --name-only --diff-filter=ACMR -z -- '*.ts' '*.tsx' '*.js' '*.mjs' | xargs -0 -r eslint --no-warn-ignored

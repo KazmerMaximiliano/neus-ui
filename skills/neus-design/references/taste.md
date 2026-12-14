@@ -1,7 +1,7 @@
 # Taste: avoiding the generated look
 
 A model left to its defaults builds the average of every interface it has
-seen. These rules replace defaults with decisions. The neus-audit skill
+seen. These rules replace defaults with decisions. The neus-ui-audit skill
 checks part of them with searches and screenshots; the rest you check by
 looking.
 

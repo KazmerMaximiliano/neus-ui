@@ -1,11 +1,12 @@
 name: CI
 
+# Pull requests only: main and develop change through them, and release.yml runs every suite on the tag.
 on:
   pull_request:
-  push:
-    branches:
-      - main
-      - develop
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -13,9 +14,22 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      # HEAD is the merge commit and HEAD^1 its base. Skipping steps, not the job, keeps the required check reporting.
+      - name: Detect whether the browser suites are affected
+        id: changes
+        run: |
+          if git diff --quiet HEAD^1 HEAD -- . ':!docs' ':!skills' ':!agents' ':!.agents' ':!eval' ':(exclude,glob)*.md'; then
+            echo "browser=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "browser=true" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
@@ -30,6 +44,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Install Chromium for browser tests
+        if: steps.changes.outputs.browser == 'true'
         run: pnpm exec playwright install --with-deps chromium
 
       - name: Lint
@@ -46,7 +61,12 @@ jobs:
         run: pnpm test:unit
 
       - name: Browser tests in all six design systems
+        if: steps.changes.outputs.browser == 'true'
         run: pnpm test:design-systems
+
+      - name: Storybook tests
+        if: steps.changes.outputs.browser == 'true'
+        run: pnpm test:storybook
 
       - name: Check the package contents
         run: npm pack --dry-run

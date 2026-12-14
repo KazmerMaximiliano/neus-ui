@@ -15,6 +15,7 @@ permissions:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -46,6 +47,7 @@ jobs:
           pnpm build
           pnpm test:unit
           pnpm test:design-systems
+          pnpm test:storybook
 
       # npm publish runs prepublishOnly (pnpm run build). Trusted publishing adds provenance itself.
       - name: Publish to npm

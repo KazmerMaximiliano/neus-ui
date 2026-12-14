@@ -8,9 +8,9 @@ separately and keep their own licenses; they are listed at the end for reference
 
 ### Vercel Web Interface Guidelines
 
-`skills/neus-audit/references/web-interface-guidelines.md` is a snapshot of `command.md` from
+`skills/neus-ui-audit/references/web-interface-guidelines.md` is a snapshot of `command.md` from
 [vercel-labs/web-interface-guidelines](https://github.com/vercel-labs/web-interface-guidelines)
-(commit `434b7f9`), used by the neus-audit skill when it cannot fetch the live file.
+(commit `434b7f9`), used by the neus-ui-audit skill when it cannot fetch the live file.
 
 ```text
 MIT License

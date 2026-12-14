@@ -193,7 +193,7 @@ Update them in the same change as the component:
   that change its look, so the agent tries props before tokens.
 - **`skills/neus-design/references/patterns.md`.** Use it in the skeleton where it belongs (a
   settings form, a filter bar) if it changes how that pattern is built.
-- **`skills/neus-audit/references/neus-rules.md`, "Already handled inside neus
+- **`skills/neus-ui-audit/references/neus-rules.md`, "Already handled inside neus
   components".** Say what the component guarantees (native range semantics, the label wired
   to the input, the focus ring), so the audit does not flag it as missing on the component
   and does flag it on hand-written markup.
@@ -222,9 +222,10 @@ pnpm lint
 pnpm design:check
 pnpm test:unit              # unit, server rendering, CLI, generator
 pnpm test:design-systems    # browser suites in all six systems
+pnpm test:storybook         # every story in Chromium
 pnpm build
 uvx --from skills-ref agentskills validate skills/neus-design
-uvx --from skills-ref agentskills validate skills/neus-audit
+uvx --from skills-ref agentskills validate skills/neus-ui-audit
 ```
 
 Then try it the way a consumer would: run `pnpm build && pnpm pack`, install the tarball in
