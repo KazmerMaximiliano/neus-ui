@@ -1,6 +1,8 @@
 export const CONFIG_FILE = "neus.config.json";
 export const DERIVED_SYSTEM_FILE = "design/system/DESIGN.md";
-export const SKILLS = ["neus-design", "neus-audit"];
+export const SKILLS = ["neus-design", "neus-ui-audit"];
+// Names earlier versions installed a skill under; init removes those copies.
+export const RETIRED_SKILLS = ["neus-audit"];
 export const AGENT_TARGETS = ["claude", "codex"];
 export const COLOR_KEYS = ["primaryColor", "successColor", "errorColor", "infoColor", "warningColor"];
 export const COLOR_PATTERN = /^#[0-9a-f]{6}$/i;

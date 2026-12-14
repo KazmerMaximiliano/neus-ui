@@ -13,13 +13,13 @@ describe("formatDateForDisplay", () => {
   it("formats a single Date using toLocaleDateString", () => {
     const date = new Date("2024-06-15T00:00:00");
     const result = formatDateForDisplay(date);
-    expect(result).toBe(date.toLocaleDateString());
+    expect(result).toBe(date.toLocaleDateString("en-US"));
   });
 
   it("formats a single Date in single mode explicitly", () => {
     const date = new Date("2024-01-01T00:00:00");
     const result = formatDateForDisplay(date, "single");
-    expect(result).toBe(date.toLocaleDateString());
+    expect(result).toBe(date.toLocaleDateString("en-US"));
   });
 
   it("formats a complete date range", () => {
@@ -27,7 +27,7 @@ describe("formatDateForDisplay", () => {
     const to = new Date("2024-01-31T00:00:00");
     const result = formatDateForDisplay({ from, to }, "range");
     expect(result).toBe(
-      `${from.toLocaleDateString()} - ${to.toLocaleDateString()}`,
+      `${from.toLocaleDateString("en-US")} - ${to.toLocaleDateString("en-US")}`,
     );
   });
 
@@ -37,7 +37,7 @@ describe("formatDateForDisplay", () => {
       { from, to: undefined },
       "range",
     );
-    expect(result).toBe(`${from.toLocaleDateString()} - `);
+    expect(result).toBe(`${from.toLocaleDateString("en-US")} - `);
   });
 
   it("returns empty string for date range with no from date", () => {

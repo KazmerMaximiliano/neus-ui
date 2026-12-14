@@ -1,11 +1,10 @@
 # Neus UI
 
 [![npm](https://img.shields.io/npm/v/neus-ui)](https://www.npmjs.com/package/neus-ui)
-[![CI](https://github.com/KazmerMaximiliano/neus-ui/actions/workflows/ci.yml/badge.svg)](https://github.com/KazmerMaximiliano/neus-ui/actions/workflows/ci.yml)
+[![Release](https://github.com/KazmerMaximiliano/neus-ui/actions/workflows/release.yml/badge.svg)](https://github.com/KazmerMaximiliano/neus-ui/actions/workflows/release.yml)
 [![License](https://img.shields.io/github/license/KazmerMaximiliano/neus-ui)](./LICENSE)
 
-A React 19+ component library with TypeScript: 70 components (counting public subcomponents
-such as CardHeader), twelve page sections for public pages (`neus-ui/sections`), two layout
+A React 19+ component library with TypeScript: 70 components, twelve page sections for public pages (`neus-ui/sections`), two layout
 templates, and six design systems driven by scoped CSS tokens.
 
 ## Get started
@@ -37,7 +36,7 @@ npx neus-ui init
 
 `neus-ui init` asks for a design system (or None, to derive your own), the color scheme, the
 action colors, the language and your coding agents. It writes the theme files for Vite,
-Next.js or Astro and installs the `neus-design` and `neus-audit` skills plus a
+Next.js or Astro and installs the `neus-design` and `neus-ui-audit` skills plus a
 `neus-reviewer` subagent. Then design from Claude Code with `/neus-design`, or from the Codex
 CLI with `$neus-design`. The skill starts from inspiration (designs it finds, ones you give
 it, or one to follow exactly), asks about the brand, the composition and pictures before

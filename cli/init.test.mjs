@@ -54,7 +54,7 @@ describe("neus-ui init", () => {
     expect(read(root, "app/layout.tsx")).toContain('data-design-system="vercel"');
     expect(read(root, "AGENTS.md")).toMatch(/^# Team rules\n\n<!-- neus-ui:start/);
     expect(read(root, "CLAUDE.md")).toBe("@AGENTS.md\n");
-    for (const file of [".claude/skills/neus-design/SKILL.md", ".agents/skills/neus-audit/SKILL.md",
+    for (const file of [".claude/skills/neus-design/SKILL.md", ".agents/skills/neus-ui-audit/SKILL.md",
       ".claude/agents/neus-reviewer.md", ".codex/agents/neus-reviewer.toml",
       ".agents/skills/neus-design/scripts/deal-directions.mjs"]) {
       expect(existsSync(path.join(root, file)), file).toBe(true);
@@ -66,6 +66,18 @@ describe("neus-ui init", () => {
     expect(read(root, "src/styles/neus.theme.css")).not.toContain("--color-primary");
     expect(read(root, "AGENTS.md").match(/neus-ui:start/g)).toHaveLength(1);
     expect(read(root, "CLAUDE.md")).toBe("@AGENTS.md\n");
+  });
+
+  it("removes the audit skill an earlier version installed, and keeps the project's own skill of that name", () => {
+    const root = project({ devDependencies: { vite: "8" } }, [".claude/skills/neus-audit/references", ".agents/skills/neus-audit"]);
+    writeFileSync(path.join(root, ".claude/skills/neus-audit/SKILL.md"),
+      '---\nname: neus-audit\nmetadata:\n  managed-by: "neus init (rewritten on every run)"\n---\n');
+    writeFileSync(path.join(root, ".agents/skills/neus-audit/SKILL.md"), "---\nname: neus-audit\n---\n");
+    const report = writeProject(root, config({ framework: "vite", rendering: "spa" }), theme);
+    expect(existsSync(path.join(root, ".claude/skills/neus-audit"))).toBe(false);
+    expect(existsSync(path.join(root, ".claude/skills/neus-ui-audit/SKILL.md"))).toBe(true);
+    expect(existsSync(path.join(root, ".agents/skills/neus-audit/SKILL.md"))).toBe(true);
+    expect(report.filter((line) => line.startsWith("removed"))).toEqual(["removed  .claude/skills/neus-audit"]);
   });
 
   it("writes the SPA root and the Astro layout", () => {

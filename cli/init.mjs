@@ -3,7 +3,7 @@ import path from "node:path";
 import { parseArgs } from "node:util";
 import {
   AGENT_TARGETS, BLOCK_END, BLOCK_START, COLOR_KEYS, COLOR_PATTERN, CONFIG_FILE, DERIVED_SYSTEM_FILE,
-  PHOTO_KEY_FILE, PHOTO_SOURCES, SCHEME_STORAGE_KEY, SKILLS, SYSTEM_CSS_FILE, SYSTEM_FONTS,
+  PHOTO_KEY_FILE, PHOTO_SOURCES, RETIRED_SKILLS, SCHEME_STORAGE_KEY, SKILLS, SYSTEM_CSS_FILE, SYSTEM_FONTS,
 } from "./neus.consts.mjs";
 import { gitIgnores, hostPrefix, photoPreview } from "./context.mjs";
 import { PACKAGE_ROOT, detectProject, importPath, readJson, sourceDir, toPosix } from "./neus.utils.mjs";
@@ -16,7 +16,7 @@ const ROOT_DOCUMENTS = ["app/layout.tsx", "src/app/layout.tsx", "pages/_document
 const HELP = `Usage: npx neus-ui init [options]
 
 Sets up neus-ui in this project: design system, palette, theme files and the
-neus-design / neus-audit skills and neus-reviewer subagent for Claude Code and Codex.
+neus-design / neus-ui-audit skills and neus-reviewer subagent for Claude Code and Codex.
 Run it again to change the system or colors; it rewrites only managed files.
 
 Options:
@@ -270,6 +270,14 @@ const copyManaged = (root, from, to, report) => {
   report.push(`managed  ${to}`);
 };
 
+/** Deletes a skill init installed under an old name; one without init's mark belongs to the project. */
+const removeRetired = (root, dir, report) => {
+  const skill = path.join(root, dir, "SKILL.md");
+  if (!existsSync(skill) || !/^\s+managed-by: "neus(-ui)? init/m.test(readFileSync(skill, "utf8"))) return;
+  rmSync(path.join(root, dir), { recursive: true, force: true });
+  report.push(`removed  ${dir}`);
+};
+
 /** Writes the configuration, theme files, skills, subagents and agent instructions. */
 export const writeProject = (root, config, theme) => {
   const report = [];
@@ -324,6 +332,7 @@ export const writeProject = (root, config, theme) => {
   for (const agent of config.agents) {
     const skillsDir = agent === "claude" ? ".claude/skills" : ".agents/skills";
     for (const skill of SKILLS) copyManaged(root, `skills/${skill}`, `${skillsDir}/${skill}`, report);
+    for (const skill of RETIRED_SKILLS) removeRetired(root, `${skillsDir}/${skill}`, report);
     if (agent === "claude") copyManaged(root, "agents/neus-reviewer.md", ".claude/agents/neus-reviewer.md", report);
     else copyManaged(root, "agents/neus-reviewer.toml", ".codex/agents/neus-reviewer.toml", report);
   }

@@ -1,4 +1,4 @@
-<!-- Snapshot of vercel-labs/web-interface-guidelines command.md (MIT, Copyright (c) 2025 Vercel Labs), commit 434b7f9 from 2026-10-05. The neus-audit skill fetches the live file first and uses this copy only offline. -->
+<!-- Snapshot of vercel-labs/web-interface-guidelines command.md (MIT, Copyright (c) 2025 Vercel Labs), commit 434b7f9 from 2026-10-05. The neus-ui-audit skill fetches the live file first and uses this copy only offline. -->
 <!--
 MIT License
 

@@ -86,7 +86,7 @@ skill asks for. A check that does not apply to the run's mode or variant is skip
 | `lint` | `neus-ui lint` after the last screen edit | all |
 | `shot` | one to three rounds of `neus-ui shot` before the audit, up to six with an inspiration board (a shot with no edit since the previous one is a retry, not a round), the 1440 and 390 px images opened | all |
 | `sections` | every picture the last `neus-ui shot --sections` round left at 1440 and 390 px (header and footer included) opened by the session or its reviewer | public pages with a board, kits with `--sections` |
-| `audit` | the `neus-audit` skill ran after the first screen file (reading its rules before building does not count) | full |
+| `audit` | the `neus-ui-audit` skill ran after the first screen file (reading its rules before building does not count) | full |
 | `reviewer` | the `neus-reviewer` subagent ran and finished (`spawn_agent` in Codex) | full |
 | `clean` | `neus-ui clean` after the last page shot | kits with `neus-ui clean` |
 | `interventions` | the operator typed nothing besides the brief and the answers (the summary Claude Code writes when it compacts the context does not count) | all |

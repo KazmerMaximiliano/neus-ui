@@ -44,9 +44,9 @@ the frames you have no photo for, and each stays marked `SAMPLE:`. Each service'
 
 `npx neus-ui init --yes` accepts the defaults; flags such as `--system carbon` or
 `--primary "#0f766e"` set values directly. Run `npx neus-ui init --help` for all of them. Run
-it again at any time to change the system or colors: it rewrites the managed files, keeps
-yours and updates the `data-design-system` / `data-color-scheme` values it finds in the
-root layout.
+it again at any time to change the system or colors: it rewrites the managed files, removes
+the skills an earlier version installed under another name, keeps yours and updates the
+`data-design-system` / `data-color-scheme` values it finds in the root layout.
 
 In a terminal, every `neus-ui` command opens with a half-second NEUS banner and the version.
 Pipes, agents and `--json` get the output alone.
@@ -61,8 +61,8 @@ Pipes, agents and `--json` get the output alone.
 | `<styles>/neus.overrides.css` | You | Project-wide token overrides, including the brand's ground, ink and faces |
 | `<styles>/neus.system.css` | `neus-ui design build` | None mode: the derived system, compiled from `design/system/DESIGN.md` |
 | `src/layouts/NeusLayout.astro` | You | Astro layout with theme attributes, fonts and stylesheets |
-| `.claude/skills/neus-design`, `.claude/skills/neus-audit` | `neus-ui init` | Skills for Claude Code |
-| `.agents/skills/neus-design`, `.agents/skills/neus-audit` | `neus-ui init` | The same skills for Codex |
+| `.claude/skills/neus-design`, `.claude/skills/neus-ui-audit` | `neus-ui init` | Skills for Claude Code |
+| `.agents/skills/neus-design`, `.agents/skills/neus-ui-audit` | `neus-ui init` | The same skills for Codex |
 | `.claude/agents/neus-reviewer.md`, `.codex/agents/neus-reviewer.toml` | `neus-ui init` | Fresh-eyes review subagent |
 | `AGENTS.md` block, `CLAUDE.md` | `neus-ui init` (block only) | Points every agent session to the skills |
 
@@ -96,7 +96,7 @@ reviewer, and keeps the brand question, `neus-ui lint` and the screenshots.
    continues in the same direction.
 6. **Build.** Composes Neus components, choosing the lowest step of the customization
    ladder: props, palette, tokens, part classes, part styles.
-7. **Verify.** Runs `neus-ui lint` and the `neus-audit` skill, looks at the render with `neus-ui shot` (up to
+7. **Verify.** Runs `neus-ui lint` and the `neus-ui-audit` skill, looks at the render with `neus-ui shot` (up to
    three rounds of screenshots and fixes), then asks the `neus-reviewer` subagent for an
    independent review of new public pages, products and multi-screen flows.
 
