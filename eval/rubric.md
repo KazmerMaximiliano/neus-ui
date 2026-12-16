@@ -63,7 +63,7 @@ at `v2.15.0` so `publish` can replace the folder without losing the baseline. It
 twice, once in each position, without knowing which is new. A pair scores `win` or `loss` only
 when both orders agree; anything else is `tie`. One pair flips between passes, so the judge plays
 up to three pairs and keeps the result two of them agree on (`tie` when none do). The baseline
-copy is Spanish and the judge is told to ignore the language. Brief 06 has no baseline.
+copy is Spanish and the judge is told to ignore the language. Briefs 06 to 08 have no baseline.
 
 ## Process checks
 
